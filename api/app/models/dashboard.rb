@@ -37,7 +37,7 @@ class Dashboard
   # { child_id => { "formula" => { last_ml:, frequent_ml: [] }, "mixed" => … } }
   def amount_suggestions
     @amount_suggestions ||= children.to_h do |child|
-      [ child.id, AMOUNT_KINDS.index_with { |kind| { last_ml: last_amounts[[ child.id, kind ]], frequent_ml: frequent_amounts[[ child.id, kind ]] || [] } } ]
+      [ child.id, AMOUNT_KINDS.index_with { |kind| amount_suggestion(child.id, kind) } ]
     end
   end
 
@@ -71,14 +71,20 @@ class Dashboard
         .to_h { [ [ it.child_id, it.kind ], it.amount_ml ] }
     end
 
-    # 直近7日間に多く記録した量を最大5つ(回数の多い順、同じ回数なら新しい順に選び、小さい順に並べる)
-    def frequent_amounts
-      @frequent_amounts ||= amount_events.where(fed_at: (now - FREQUENT_WINDOW)..)
+    # よく使う量は最大5つ。前回の量は必ず含め(量を変えた直後でも選べるように)、
+    # 残りを直近7日間の回数の多い順に選んで、小さい順に並べる
+    def amount_suggestion(child_id, kind)
+      last_ml = last_amounts[[ child_id, kind ]]
+      ranked = ranked_amounts[[ child_id, kind ]] || []
+      { last_ml:, frequent_ml: [ last_ml, *ranked ].compact.uniq.first(FREQUENT_LIMIT).sort }
+    end
+
+    # 子ども・種類ごとの、直近7日間に記録した量(回数の多い順、同じ回数なら新しい順)
+    def ranked_amounts
+      @ranked_amounts ||= amount_events.where(fed_at: (now - FREQUENT_WINDOW)..)
         .group(:child_id, :kind, :amount_ml)
         .pluck(:child_id, :kind, :amount_ml, Arel.sql("COUNT(*)"), Arel.sql("MAX(fed_at)"))
         .group_by { |child_id, kind, *| [ child_id, kind ] }
-        .transform_values do |rows|
-          rows.sort_by { |*, count, latest| [ -count, -latest.to_f ] }.first(FREQUENT_LIMIT).map { it[2] }.sort
-        end
+        .transform_values { |rows| rows.sort_by { |*, count, latest| [ -count, -latest.to_f ] }.map { it[2] } }
     end
 end

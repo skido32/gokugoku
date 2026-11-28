@@ -59,6 +59,24 @@ class DashboardTest < ActiveSupport::TestCase
     assert_not_includes frequent, 200
   end
 
+  test "よく使う量には、前回の量を必ず含める(量を変えた直後でも選べる)" do
+    [ 60, 80, 100, 140, 160 ].each { |amount| 2.times { create_event(amount_ml: amount, fed_at: 2.days.ago) } }
+    create_event(amount_ml: 180, fed_at: 10.minutes.ago) # 増やした量。まだ1回だけ
+
+    frequent = dashboard.amount_suggestions[children(:elder).id]["formula"][:frequent_ml]
+
+    # 回数: 120=1(固定データ), 他は2。180 を必ず入れ、残り4つを回数の多い順に選ぶ
+    assert_equal 5, frequent.size
+    assert_includes frequent, 180
+    assert_not_includes frequent, 120
+  end
+
+  test "前回の量が7日より前でも、よく使う量に含める" do
+    create_event(child: children(:younger), amount_ml: 90, fed_at: 8.days.ago)
+
+    assert_equal [ 90 ], dashboard.amount_suggestions[children(:younger).id]["formula"][:frequent_ml]
+  end
+
   test "よく使う量は、種類ごと・子どもごとに分ける" do
     create_event(kind: :mixed, amount_ml: 40)
     create_event(child: children(:younger), amount_ml: 90)
