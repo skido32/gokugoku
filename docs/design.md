@@ -100,6 +100,7 @@ erDiagram
   invitations {
     uuid id PK
     uuid family_id
+    uuid invited_by_id
     string code_digest UK
     datetime expires_at
     datetime accepted_at
@@ -233,8 +234,10 @@ erDiagram
 | HTTP | code の例 | 意味 |
 |---|---|---|
 | 401 | `unauthenticated` | トークンがない、または失効した |
-| 404 | `not_found` | 存在しない、または**他の家族のリソース**(存在を隠す) |
-| 422 | `validation_failed` | 入力不正 |
+| 403 | `forbidden` | 家族の中で、権限がない(メンバーが他の人を外す) |
+| 404 | `not_found` | 存在しない、**他の家族のリソース**(存在を隠す)、または家族に入っていない |
+| 409 | `already_in_family` | すでに家族に入っている(家族を作る・参加する) |
+| 422 | `validation_failed` | 入力不正。ほかに `invalid_code`(使えないコード)、`name_required`(呼び名が未設定)、`family_full`(満員) |
 | 429 | `rate_limited` | 回数制限 |
 
 ### 3.2 エンドポイント一覧
@@ -249,8 +252,10 @@ erDiagram
 | PATCH | `/v1/me` | F-FAM-1 | 呼び名を設定する |
 | DELETE | `/v1/me` | F-DATA-1,2 | アカウント削除 |
 | POST | `/v1/families` | F-FAM-1 | 家族を作る |
+| GET | `/v1/family` | F-FAM-1 | 自分の家族とメンバー |
 | PATCH | `/v1/family` | F-FAM-1 | 家族の設定(名前) |
-| POST | `/v1/family/invitations` | F-FAM-3 | 招待コード(とリンク)を発行 |
+| POST | `/v1/family/invitations` | F-FAM-3 | 招待コードを発行(リンクはアプリが組み立てる) |
+| POST | `/v1/invitations/preview` | F-FAM-1 | 招待コードを本文で受け取り、参加の前に家族名と招待した人を返す |
 | POST | `/v1/invitations/accept` | F-FAM-1〜5 | 招待コードを本文で受け取り、家族に参加する。コードを URL に入れない(ログに残さないため) |
 | DELETE | `/v1/family/memberships/:id` | F-FAM-6 | メンバーを外す / 退出する |
 | GET | `/v1/children` | | 子ども一覧 |
@@ -342,6 +347,15 @@ erDiagram
 ```
 - `POST /v1/transfers` は `{ "code": "…" }` を受け取る。誤り・期限切れ・使用済みのコードは、どれも同じ **422** `invalid_code` を返す(どれに当たったかを推測させない)。
 
+#### 家族を作る・参加する・抜ける
+- `POST /v1/families` と `POST /v1/invitations/accept` は、呼び名が未設定なら **422** `name_required`、すでに家族に入っていれば **409** `already_in_family`。どちらも、成功すると家族とメンバーを返す。
+- `POST /v1/family/invitations` は `{ "code": "…(8文字)", "expires_at": "…" }` を返す。家族の誰でも発行できる。リンク(`https://<ドメイン>/invite/<コード>`)はアプリが組み立てる(API がドメインを知らなくてよいように)。満員なら **422** `family_full`。
+- `POST /v1/invitations/preview` は `{ "family": { "name": "…", "members_count": 2 }, "invited_by": { "name": "ママ" } }` を返す。コードは使わない。
+- `DELETE /v1/family/memberships/:id`: オーナーは誰でも外せる。メンバーは自分だけ(他の人なら **403**)。
+  - オーナーが抜けると、最も早く参加した人がオーナーを引き継ぐ。
+  - 最後の1人が抜けると、家族と子ども・記録をすべて消す(F-DATA-2 と同じ扱い)。
+  - 同時に抜けても矛盾しないよう、家族の行をロックしてから処理する。参加も同じく、家族の行をロックして人数の上限を守る。
+
 #### POST /v1/transfer_codes
 ```json
 { "code": "…(12文字)", "expires_at": "…" }
@@ -406,7 +420,7 @@ erDiagram
 5. **端末の紛失**: 家族の他の利用者が、招待し直す。新しい端末は、別の利用者として参加する。古い利用者は、オーナーが家族から外す(F-FAM-6)。過去の記録の記録者名は、そのまま残る。
 6. **回数制限**(Rails 8 の `rate_limit`):
    - `POST /v1/accounts`: IP ごと(例: 1時間に10回)。
-   - `POST /v1/invitations/accept`、`POST /v1/transfers`: IP ごと、および利用者ごと(例: 10分に5回)。コードの長さ、有効期限、1回限りと組み合わせて、総当たりを現実的でなくする。
+   - `POST /v1/invitations/preview` と `accept`(回数は共有): IP ごと、および利用者ごとに10分5回。`POST /v1/transfers`: IP ごとに10分5回(認証前のため)。コードの長さ、有効期限、1回限りと組み合わせて、総当たりを現実的でなくする。
    - IP は `request.remote_ip` で取る。本番ではプロキシ(Fly.io)の後ろで動くため、デプロイの準備で、信頼するプロキシの設定を確認する(全員が同じ IP に見えると、回数制限が全体にかかってしまう)。
    - 回数の保存先は、Rails のキャッシュ(`:memory_store`)。本番は1台・1プロセスで動かすので、プロセス内の保存で足りる。再起動で回数は消えるが、コードの強さと有効期限で補う。台数を増やす場合は、DB を保存先にする(Solid Cache を primary に置く)ことを ADR で検討する。
 7. **使われていない利用者**: 家族に入らないまま30日使われなかった利用者は、1日1回の掃除(4.10)で削除する。初回起動だけして放置された利用者を溜めない。
@@ -577,4 +591,5 @@ spec.md の未決事項に加えて、設計上の論点:
 | 4 | OpenAPI をコードから生成するか、手書きか | rswag などによる生成を検討 |
 | 5 | 本番のホスティング | 第一候補は Fly.io + Neon(無料)。週3のデプロイ前に、地域と料金を確認して最終決定 |
 | 6 | DB(Neon 無料)のスリープへの対処 | **決定**: 画面を開いたときのDB先読み、楽観的更新、冪等な再送で吸収する。**週1〜2で、停止後の最初の応答時間を実測**し、許容できなければ有料プラン(常時起動)へ切り替える |
-| 7 | 記録がない家族の古いデータの扱い | 保持期間の削除は「記録時」に行うため、記録が止まった家族の古いデータは残る。最終利用からの期間で整理する仕組みを、後で検討 |
+| 7 | 記録がない家族の古いデータの扱い | **決定**: 1日1回の掃除で、記録が止まった家族の古い記録も消す(ADR 0004) |
+| 8 | オーナーが端末を失ったとき | メンバーはオーナーを外せないため、古いオーナーが家族に残り続ける。一定期間使われていないオーナーを、メンバーが外せるようにするかを、後で検討 |

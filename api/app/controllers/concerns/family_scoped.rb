@@ -1,0 +1,34 @@
+# 認可の単位は家族(design.md 4.8)。リソースは必ず current_family から辿る
+module FamilyScoped
+  extend ActiveSupport::Concern
+
+  private
+    # 家族に入っていなければ 404
+    def current_membership
+      @current_membership ||= current_user.membership || raise(ActiveRecord::RecordNotFound)
+    end
+
+    def current_family
+      current_membership.family
+    end
+
+    def family_json(family)
+      {
+        id: family.id,
+        name: family.name,
+        time_zone: family.time_zone,
+        members: family.memberships.includes(:user).order(:created_at, :id).map do |membership|
+          { id: membership.id, role: membership.role, user: { id: membership.user_id, name: membership.user.name } }
+        end
+      }
+    end
+
+    # 家族を作る・参加する前の確認(F-FAM-1, F-FAM-5)
+    def ensure_ready_to_join
+      if current_user.membership
+        render_error :conflict, "already_in_family"
+      elsif current_user.name.blank?
+        render_error :unprocessable_content, "name_required"
+      end
+    end
+end

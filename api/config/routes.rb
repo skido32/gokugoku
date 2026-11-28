@@ -9,5 +9,12 @@ Rails.application.routes.draw do
     resources :transfer_codes, only: :create
     resources :transfers, only: :create
     delete "sessions/others", to: "sessions#destroy_others"
+
+    resources :families, only: :create
+    resource :family, only: %i[show update], controller: :family
+    post "family/invitations", to: "family_invitations#create"
+    delete "family/memberships/:id", to: "family_memberships#destroy"
+    post "invitations/preview", to: "invitations#preview"
+    post "invitations/accept", to: "invitations#accept"
   end
 end
