@@ -16,5 +16,7 @@ Rails.application.routes.draw do
     delete "family/memberships/:id", to: "family_memberships#destroy"
     post "invitations/preview", to: "invitations#preview"
     post "invitations/accept", to: "invitations#accept"
+
+    resources :children, only: %i[index create update destroy]
   end
 end

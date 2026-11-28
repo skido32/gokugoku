@@ -6,7 +6,9 @@ class ApplicationController < ActionController::API
     render_error :unprocessable_content, "validation_failed", details: { error.param => [ "is missing" ] }
   end
   rescue_from ActiveRecord::RecordInvalid do |error|
-    render_error :unprocessable_content, "validation_failed", details: error.record.errors.to_hash
+    # メッセージではなく、エラーの種類(blank, too_long など)を返す。表示の文言はアプリが決める
+    details = error.record.errors.details.transform_values { |list| list.map { |detail| detail[:error] } }
+    render_error :unprocessable_content, "validation_failed", details:
   end
 
   private
