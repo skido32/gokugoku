@@ -6,9 +6,10 @@ class ApplicationController < ActionController::API
     render_error :unprocessable_content, "validation_failed", details: { error.param => [ "is missing" ] }
   end
   rescue_from ActiveRecord::RecordInvalid do |error|
-    # メッセージではなく、エラーの種類(blank, too_long など)を返す。表示の文言はアプリが決める
-    details = error.record.errors.details.transform_values { |list| list.map { |detail| detail[:error] } }
-    render_error :unprocessable_content, "validation_failed", details:
+    render_validation_failed error.record
+  end
+  rescue_from ActiveModel::ValidationError do |error|
+    render_validation_failed error.model
   end
 
   private
@@ -17,6 +18,12 @@ class ApplicationController < ActionController::API
       body = { code:, message: message || Rack::Utils::HTTP_STATUS_CODES[Rack::Utils.status_code(status)] }
       body[:details] = details if details
       render json: { error: body }, status:
+    end
+
+    # メッセージではなく、エラーの種類(blank, too_long など)を返す。表示の文言はアプリが決める
+    def render_validation_failed(record)
+      details = record.errors.details.transform_values { |list| list.map { |detail| detail[:error] } }
+      render_error :unprocessable_content, "validation_failed", details:
     end
 
     def render_rate_limited

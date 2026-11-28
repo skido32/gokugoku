@@ -5,6 +5,8 @@ class FeedingEvent < ApplicationRecord
   KINDS = %w[formula breast mixed].freeze
   RETENTION = 90.days # 保持期間(F-DATA-3)
   DELETED_GRACE = 24.hours # 論理削除してから、物理削除するまで
+  CLOCK_SKEW = 2.minutes # 端末の時計のずれとして許す、未来の時刻
+  DUPLICATE_WINDOW = 5.minutes # 他の人の記録を「重複かも」と知らせる範囲(F-FEED-10)
 
   belongs_to :family
   belongs_to :child
@@ -24,12 +26,41 @@ class FeedingEvent < ApplicationRecord
   validates :client_request_id, presence: true, length: { maximum: CLIENT_REQUEST_ID_MAX_LENGTH }
   validates :amount_ml, numericality: { only_integer: true, in: AMOUNT_ML_RANGE }, allow_nil: true
   validate :child_belongs_to_family
+  validate :fed_at_within_bounds, if: :fed_at_changed?
+
+  # 端末の時刻を受け入れる。少し未来(時計のずれ)はサーバー時刻に丸める(design.md 3.3)
+  def self.normalize_fed_at(fed_at, now: Time.current)
+    return now if fed_at.nil?
+    return now if fed_at > now && fed_at <= now + CLOCK_SKEW
+
+    fed_at
+  end
+
+  # 同じ子への、他の人の近い時刻の記録(F-FEED-10)
+  def nearby_by_others
+    FeedingEvent.active
+      .where(family_id:, child_id:)
+      .where.not(recorded_by_id:)
+      .where(fed_at: (fed_at - DUPLICATE_WINDOW)..(fed_at + DUPLICATE_WINDOW))
+      .where.not(id:)
+  end
 
   def deleted?
     deleted_at.present?
   end
 
   private
+    def fed_at_within_bounds
+      return if fed_at.nil?
+
+      now = Time.current
+      if fed_at > now + CLOCK_SKEW
+        errors.add(:fed_at, :in_future)
+      elsif fed_at < now - RETENTION
+        errors.add(:fed_at, :too_old) # 保持期間より前は受け付けない(F-DATA-4)
+      end
+    end
+
     # DB の複合外部キーでも保証している。ここでは分かりやすいエラーを返すため
     def child_belongs_to_family
       return if child.nil? || family_id.nil?

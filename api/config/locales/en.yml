@@ -7,3 +7,4 @@ en:
         too_many_children: "has reached the limit of %{count} children"
         in_future: "can't be in the future"
         last_child: "can't remove the last child"
+        too_old: "is older than the retention period"
