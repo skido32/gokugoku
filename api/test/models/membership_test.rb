@@ -25,4 +25,35 @@ class MembershipTest < ActiveSupport::TestCase
 
     assert_not membership.valid?
   end
+
+  test "メンバーが抜けても、オーナーはそのまま" do
+    memberships(:mama).withdraw!
+
+    assert memberships(:papa).reload.owner?
+    assert Family.exists?(families(:ours).id)
+  end
+
+  test "オーナーが抜けたら、最も早く参加した人がオーナーを引き継ぐ" do
+    later = travel(1.minute) { families(:ours).memberships.create!(user: users(:newcomer), role: :member) }
+
+    memberships(:papa).withdraw!
+
+    assert memberships(:mama).reload.owner?
+    assert later.reload.member?
+  end
+
+  test "最後の1人が抜けたら、家族と子ども・記録を消す" do
+    family = families(:others)
+    FeedingEvent.create!(
+      family:, child: children(:others_child), recorded_by: users(:other_parent), fed_at: Time.current,
+      kind: :formula, operation_id: SecureRandom.uuid, client_request_id: "last"
+    )
+
+    memberships(:other_parent).withdraw!
+
+    assert_not Family.exists?(family.id)
+    assert_not Child.exists?(children(:others_child).id)
+    assert_equal 0, FeedingEvent.where(family_id: family.id).count
+    assert User.exists?(users(:other_parent).id)
+  end
 end

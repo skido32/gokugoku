@@ -66,6 +66,18 @@ class Maintenance::CleanupTest < ActiveSupport::TestCase
     assert TransferCode.exists?(usable.id)
   end
 
+  test "使用済み・期限切れの招待コードを消し、使えるコードは残す" do
+    accepted = Invitation.issue!(families(:ours), invited_by: users(:papa)).tap { |i| Invitation.accept!(i.code, user: users(:newcomer)) }
+    expired = travel_to(8.days.ago) { Invitation.issue!(families(:others), invited_by: users(:other_parent)) }
+    usable = Invitation.issue!(families(:ours), invited_by: users(:papa))
+
+    Maintenance::Cleanup.call
+
+    assert_not Invitation.exists?(accepted.id)
+    assert_not Invitation.exists?(expired.id)
+    assert Invitation.exists?(usable.id)
+  end
+
   test "放置された利用者を消す" do
     abandoned = travel_to(31.days.ago) { User.create! }
 
@@ -79,7 +91,7 @@ class Maintenance::CleanupTest < ActiveSupport::TestCase
     create_event(fed_at: 91.days.ago)
 
     assert_equal 1, Maintenance::Cleanup.call[:feeding_events]
-    assert_equal({ feeding_events: 0, sessions: 0, transfer_codes: 0, users: 0 }, Maintenance::Cleanup.call)
+    assert_equal({ feeding_events: 0, sessions: 0, transfer_codes: 0, invitations: 0, users: 0 }, Maintenance::Cleanup.call)
   end
 
   test "件数が多くても、分けて消す" do
