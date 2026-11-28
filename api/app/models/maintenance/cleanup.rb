@@ -18,6 +18,7 @@ class Maintenance::Cleanup
       feeding_events: delete_in_batches(expired_feeding_events),
       sessions: delete_in_batches(Session.where.not(revoked_at: nil)),
       transfer_codes: delete_in_batches(TransferCode.where.not(used_at: nil).or(TransferCode.where(expires_at: ..@now))),
+      invitations: delete_in_batches(Invitation.where.not(accepted_at: nil).or(Invitation.where(expires_at: ..@now))),
       users: delete_in_batches(User.abandoned(now: @now))
     }
   end

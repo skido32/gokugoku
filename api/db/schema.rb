@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -58,6 +58,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000003) do
     t.check_constraint "kind::text = ANY (ARRAY['formula'::character varying, 'breast'::character varying, 'mixed'::character varying]::text[])", name: "feeding_events_kind_check"
   end
 
+  create_table "invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "invited_by_id"
+    t.string "code_digest", limit: 64, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_digest"], name: "index_invitations_on_code_digest", unique: true
+    t.index ["family_id"], name: "index_invitations_on_family_id"
+    t.index ["invited_by_id"], name: "index_invitations_on_invited_by_id"
+  end
+
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "user_id", null: false
     t.uuid "family_id", null: false
@@ -101,6 +114,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000003) do
   add_foreign_key "feeding_events", "children", column: ["family_id", "child_id"], primary_key: ["family_id", "id"], on_delete: :cascade
   add_foreign_key "feeding_events", "families", on_delete: :cascade
   add_foreign_key "feeding_events", "users", column: "recorded_by_id", on_delete: :nullify
+  add_foreign_key "invitations", "families", on_delete: :cascade
+  add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "memberships", "families", on_delete: :cascade
   add_foreign_key "memberships", "users", on_delete: :cascade
   add_foreign_key "sessions", "users", on_delete: :cascade

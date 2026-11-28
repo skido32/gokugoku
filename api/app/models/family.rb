@@ -6,9 +6,14 @@ class Family < ApplicationRecord
   has_many :users, through: :memberships
   has_many :children, -> { order(:position) }, dependent: nil, inverse_of: :family
   has_many :feeding_events, dependent: nil
+  has_many :invitations, dependent: nil
 
   normalizes :name, with: ->(name) { name.strip }
 
   validates :name, presence: true, length: { maximum: NAME_MAX_LENGTH }
   validates :time_zone, inclusion: { in: ->(_) { TZInfo::Timezone.all_identifiers } }
+
+  def full?
+    memberships.count >= MAX_MEMBERS
+  end
 end
