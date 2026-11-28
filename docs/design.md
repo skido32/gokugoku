@@ -296,8 +296,8 @@ erDiagram
 {
   "operation_id": "…",
   "feedings": [
-    { "id": "…", "child_id": "…A…", "fed_at": "…", "kind": "formula", "amount_ml": null,
-      "recorded_by": { "id": "…", "name": "パパ" } },
+    { "id": "…", "operation_id": "…", "child_id": "…A…", "fed_at": "…", "kind": "formula",
+      "amount_ml": null, "deleted": false, "recorded_by": { "id": "…", "name": "パパ" } },
     { "id": "…", "child_id": "…B…", "…": "…" }
   ],
   "warnings": [
@@ -307,10 +307,15 @@ erDiagram
 }
 ```
 
+- 取り消した操作を同じ `client_request_id` で再送すると、200 で `"deleted": true` の記録を返す(復活させない)。
+- `warnings` は、同じ子に**他の人が**、この記録の時刻の前後5分以内に記録した(取り消していない)ものがあるときに入れる。`seconds_ago` は時刻の差(秒、絶対値)。
+- `child_ids` に家族の子どもでない ID が1つでもあれば **404**(1件も記録しない)。
+- 記録の作成と同じリクエストで、その家族の保持期間を過ぎた記録を消す(4.10)。
+
 検証ルール:
 | 項目 | ルール |
 |---|---|
-| `fed_at` | 省略時はサーバー時刻。**サーバー時刻より2分を超えて未来なら 422**。2分以内の未来は、サーバー時刻に丸める(端末の時計のずれの許容)。 |
+| `fed_at` | ISO 8601。省略時はサーバー時刻。**サーバー時刻より2分を超えて未来なら 422**。2分以内の未来は、サーバー時刻に丸める(端末の時計のずれの許容)。 |
 | `kind` | `formula` / `breast` / `mixed`。省略可(上記)。 |
 | `amount_ml` | 0〜500 の整数。`breast` では NULL にする。 |
 | `fed_at`(下限) | 保持期間(90日)より前なら 422(F-DATA-4)。 |
@@ -337,11 +342,12 @@ erDiagram
 - `ETag` を付け、変化がなければ **304** を返す(ポーリングの負荷を下げる。F-VIEW-5)。
 
 #### DELETE /v1/feedings/operations/:operation_id
-同じ `operation_id` の記録を、**1つのトランザクションで**まとめて論理削除する。すでに削除済みの場合も **204**(冪等)。
+同じ `operation_id` の記録を、**1つのトランザクションで**まとめて論理削除する。すでに削除済みの場合も **204**(冪等)。家族の中にその操作がなければ **404**。`DELETE /v1/feedings/:id`(1件だけ)も同じく、削除済みなら 204。
 
 #### PATCH /v1/feedings/:id
 1件の `kind`・`amount_ml`・`fed_at` を変える(記録した直後の表示と、履歴の修正で使う。F-FEED-8, F-FEED-11)。
 - `kind` を `breast` に変えると、`amount_ml` は NULL になる。
+- `fed_at` の検証(未来・保持期間)は、作成と同じ。取り消した記録は直せない(404)。
 - 「全員」の記録を直すときは、子ごとに1件ずつ送る(子によって種類と量が違うため)。時刻を直すときは、同じ `operation_id` の記録すべてに同じ時刻を送る。
 
 #### POST /v1/accounts / POST /v1/transfers

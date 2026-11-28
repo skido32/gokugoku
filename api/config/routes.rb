@@ -18,5 +18,8 @@ Rails.application.routes.draw do
     post "invitations/accept", to: "invitations#accept"
 
     resources :children, only: %i[index create update destroy]
+
+    resources :feedings, only: %i[create update destroy]
+    delete "feedings/operations/:operation_id", to: "feedings#destroy_operation"
   end
 end

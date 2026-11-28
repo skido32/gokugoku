@@ -2,11 +2,12 @@ require "test_helper"
 
 class Maintenance::CleanupTest < ActiveSupport::TestCase
   def create_event(**attrs)
-    FeedingEvent.create!(
+    # 保持期間より前の時刻は検証で受け付けないため、検証を飛ばして作る
+    FeedingEvent.new(
       family: families(:ours), child: children(:elder), recorded_by: users(:papa),
       fed_at: Time.current, kind: :formula, operation_id: SecureRandom.uuid,
       client_request_id: SecureRandom.uuid, **attrs
-    )
+    ).tap { it.save!(validate: false) }
   end
 
   test "90日を過ぎた授乳記録を消し、90日以内は残す" do
@@ -23,10 +24,10 @@ class Maintenance::CleanupTest < ActiveSupport::TestCase
 
   test "記録をやめた家族の記録も消す(書き込みがなくても保持期間を守る)" do
     freeze_time
-    others = FeedingEvent.create!(
+    others = FeedingEvent.new(
       family: families(:others), child: children(:others_child), recorded_by: users(:other_parent),
       fed_at: 91.days.ago, kind: :breast, operation_id: SecureRandom.uuid, client_request_id: "old"
-    )
+    ).tap { it.save!(validate: false) }
 
     Maintenance::Cleanup.call
 
