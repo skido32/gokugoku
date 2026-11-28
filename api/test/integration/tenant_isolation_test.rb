@@ -90,4 +90,30 @@ class TenantIsolationTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal [ children(:elder).id ], response.parsed_body["feedings"].map { it["child_id"] }
   end
+
+  test "ダッシュボードと履歴に、他の家族の子ども・記録は出ない" do
+    others_event = FeedingEvent.create!(
+      family: families(:others), child: children(:others_child), recorded_by: users(:other_parent),
+      fed_at: 1.minute.ago, kind: :formula, operation_id: SecureRandom.uuid, client_request_id: "others-recent"
+    )
+    headers = auth_headers(users(:papa))
+
+    get("/v1/dashboard", headers:)
+    assert_not_includes response.body, children(:others_child).id
+    assert_not_includes response.body, others_event.id
+
+    get("/v1/feedings", headers:)
+    assert_not_includes response.parsed_body["feedings"].map { it["id"] }, others_event.id
+  end
+
+  test "他の家族の記録を指すカーソルを渡しても、自分の家族の記録しか返さない" do
+    others_event = FeedingEvent.create!(
+      family: families(:others), child: children(:others_child), recorded_by: users(:other_parent),
+      fed_at: 1.minute.ago, kind: :formula, operation_id: SecureRandom.uuid, client_request_id: "others-cursor"
+    )
+
+    get "/v1/feedings", params: { cursor: FeedingHistory.encode_cursor(others_event) }, headers: auth_headers(users(:papa))
+
+    assert_equal [ families(:ours).id ], response.parsed_body["feedings"].map { FeedingEvent.find(it["id"]).family_id }.uniq
+  end
 end

@@ -1,6 +1,7 @@
 # 子ども(F-CHILD-1〜5)。必ず current_family から辿る(design.md 4.8)
 class V1::ChildrenController < ApplicationController
   include FamilyScoped
+  include JsonRendering
 
   def index
     render json: { children: current_family.children.map { child_json(it) } }
@@ -30,9 +31,4 @@ class V1::ChildrenController < ApplicationController
     current_family.children.find(params[:id]).remove!
     head :no_content
   end
-
-  private
-    def child_json(child)
-      child.slice(:id, :name, :birthday, :color, :position, :default_feeding_kind)
-    end
 end
