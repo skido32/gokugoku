@@ -99,4 +99,64 @@ class ChildTest < ActiveSupport::TestCase
       children(:elder).destroy!
     end
   end
+
+  test "家族の中で、色は重ねられない" do
+    child = children(:younger)
+    child.color = children(:elder).color
+
+    assert_not child.valid?
+    assert child.errors.added?(:color, :taken, value: "blue")
+  end
+
+  test "生年月日は任意で、未来の日付は不可(今日は家族のタイムゾーンで決める)" do
+    child = children(:elder)
+    # 日本の 2026-11-29 08:00 は、UTC ではまだ 11-28
+    travel_to Time.zone.parse("2026-11-28T23:00:00Z") do
+      child.birthday = Date.new(2026, 11, 29)
+      assert child.valid?
+
+      child.birthday = Date.new(2026, 11, 30)
+      assert_not child.valid?
+    end
+
+    child.birthday = nil
+    assert child.valid?
+  end
+
+  test "並び順を変えると、移動先の子と位置を入れ替える" do
+    children(:elder).move_to!(1)
+
+    assert_equal 1, children(:elder).reload.position
+    assert_equal 0, children(:younger).reload.position
+  end
+
+  test "空いている位置へは、そのまま移る" do
+    children(:elder).move_to!(3)
+
+    assert_equal 3, children(:elder).reload.position
+    assert_equal 1, children(:younger).reload.position
+  end
+
+  test "範囲外の位置には移れず、何も変わらない" do
+    assert_raises(ActiveRecord::RecordInvalid) { children(:elder).move_to!(4) }
+
+    assert_equal 0, children(:elder).reload.position
+  end
+
+  test "削除すると、その子の記録も消え、残った子の位置を詰める" do
+    event = feeding_events(:elder_morning)
+
+    children(:elder).remove!
+
+    assert_not FeedingEvent.exists?(event.id)
+    assert_equal 0, children(:younger).reload.position
+  end
+
+  test "最後の1人は削除できない" do
+    child = children(:others_child)
+
+    assert_raises(ActiveRecord::RecordInvalid) { child.remove! }
+    assert child.errors.added?(:base, :last_child)
+    assert Child.exists?(child.id)
+  end
 end

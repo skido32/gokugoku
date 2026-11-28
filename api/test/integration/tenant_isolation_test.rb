@@ -27,4 +27,28 @@ class TenantIsolationTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "子どもの一覧は、自分の家族の子どもだけ" do
+    get "/v1/children", headers: auth_headers(users(:papa))
+
+    assert_not_includes response.parsed_body["children"].map { it["id"] }, children(:others_child).id
+  end
+
+  test "他の家族の子どもは、変更・削除できない(404)" do
+    others_child = children(:others_child)
+
+    patch "/v1/children/#{others_child.id}", params: { child: { name: "乗っ取り" } }, headers: auth_headers(users(:papa)), as: :json
+    assert_response :not_found
+
+    delete "/v1/children/#{others_child.id}", headers: auth_headers(users(:papa))
+    assert_response :not_found
+
+    assert_equal "よその子", others_child.reload.name
+  end
+
+  test "子どもの登録は、自分の家族にだけ効く" do
+    post "/v1/children", params: { child: { name: "新しい子", family_id: families(:others).id } }, headers: auth_headers(users(:papa)), as: :json
+
+    assert_equal families(:ours).id, Child.find(response.parsed_body["id"]).family_id
+  end
 end
