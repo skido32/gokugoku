@@ -1,6 +1,15 @@
 # 授乳記録(F-FEED-1〜11)。必ず current_family から辿る(design.md 4.8)
 class V1::FeedingsController < ApplicationController
   include FamilyScoped
+  include JsonRendering
+
+  # 履歴(F-VIEW-3)。cursor より古い記録を、新しい順に返す
+  def index
+    page = FeedingHistory.new(current_family).page(cursor: params[:cursor], limit: params.fetch(:limit, FeedingHistory::DEFAULT_LIMIT))
+    render json: { feedings: page.events.map { feeding_json(it) }, cursor: page.cursor }
+  rescue FeedingHistory::InvalidCursor
+    render_error :unprocessable_content, "validation_failed", details: { cursor: [ "invalid" ] }
+  end
 
   def create
     attributes = params.permit(:client_request_id, :fed_at, :kind, :amount_ml, child_ids: [])
@@ -51,13 +60,5 @@ class V1::FeedingsController < ApplicationController
       record = FeedingEvent.new
       record.errors.add(:fed_at, :invalid)
       raise ActiveRecord::RecordInvalid, record
-    end
-
-    def feeding_json(event)
-      {
-        id: event.id, operation_id: event.operation_id, child_id: event.child_id, fed_at: event.fed_at,
-        kind: event.kind, amount_ml: event.amount_ml, deleted: event.deleted?,
-        recorded_by: event.recorded_by && { id: event.recorded_by.id, name: event.recorded_by.name }
-      }
     end
 end
