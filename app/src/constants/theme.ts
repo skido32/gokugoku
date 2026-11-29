@@ -10,6 +10,10 @@ export const palette = {
     accent: '#A8475F', // ローズ(ロゴ、「全員」ボタン)
     onAccent: '#FFFFFF',
     accentSoft: '#FBE3E8', // 上部の帯など
+    accentShadow: '#86344A', // 主なボタンの下の影
+    focus: '#E07D95', // 入力中の枠
+    disabled: '#E9D3D8',
+    onDisabled: '#8A6B72',
     border: '#EADBD0',
     notice: '#FFF1D6',
     onNotice: '#5E400E',
@@ -22,6 +26,10 @@ export const palette = {
     accent: '#F2A7B8',
     onAccent: '#2A211F',
     accentSoft: '#3A2A2C',
+    accentShadow: '#B9768A',
+    focus: '#F2A7B8',
+    disabled: '#4A3B3D',
+    onDisabled: '#B89CA2',
     border: '#4E3F3B',
     notice: '#4A3A1E',
     onNotice: '#FFE3B0',
@@ -65,5 +73,5 @@ export const sizes = {
   feedButton: { one: 132, two: 104, many: 72 }, // 授乳ボタンの高さ(子どもの人数ごと)
   allButton: 64, // 「全員」ボタン
   gutter: 16,
-  radius: { card: 24, button: 20, chip: 13 },
+  radius: { card: 24, button: 22, input: 18, chip: 13 },
 } as const;

@@ -549,7 +549,10 @@ app/                         # Expo(expo-router)。Node 24
 - 画面固有の状態以外に、グローバルな状態管理ライブラリは入れない。
 
 ### 5.3 アプリ固有の扱い
-- **トークンの保存**: `expo-secure-store`(iOS は Keychain、Android は Keystore)。AsyncStorage には置かない。
+- **トークンの保存**: `expo-secure-store`(iOS は Keychain、Android は Keystore)。AsyncStorage には置かない。ロック中でも読める `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` にする(後で足すロック画面のボタンのため。機種変更は引き継ぎコードで行うので、バックアップでは移さない)。
+- **画面の切り替え**: 起動時にトークンと `GET /v1/me` を読み、家族に入っていればホーム、そうでなければ初回ガイドを出す(`Stack.Protected`)。家族を作る・参加する・引き継ぐと、自分の情報が変わり、自動でホームに切り替わる。`GET /v1/me` が 401 なら(他の端末へ引き継いだ など)、トークンを捨てて初回ガイドに戻す。通信できなければ「もう一度」を出し、トークンは消さない。
+- **利用者を作る時機**: 初回ガイドで呼び名を入れたとき(`POST /v1/accounts` → `PATCH /v1/me`)。起動しただけでは作らない。
+- **API の場所**: 本番はビルド時の `EXPO_PUBLIC_API_URL`。開発中は、開発サーバー(Metro)と同じ Mac の `:3001` を使う(実機からも届くように、Metro の IP を使う)。
 - **ポーリング**: アプリが前面にある間だけ5秒ごと(`AppState` で、背面に回ったら止める)。前面に戻ったら、すぐに取得する。
 - **招待リンク**: `https://<ドメイン>/invite/<コード>` を、ユニバーサルリンク(iOS)/ アプリリンク(Android)でアプリに渡す。アプリが入っていなければ、Web の受け口がストアへ案内する。
 - **配布**: EAS Build で作り、TestFlight と Google Play の内部テストで、まず家族に配る。軽微な修正は EAS Update(OTA)で出す。

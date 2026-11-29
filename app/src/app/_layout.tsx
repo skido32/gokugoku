@@ -1,29 +1,53 @@
 import { ZenMaruGothic_500Medium, ZenMaruGothic_700Bold, useFonts } from '@expo-google-fonts/zen-maru-gothic';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { LoadError } from '@/components/LoadError';
+import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { createQueryClient } from '@/lib/query-client';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const [queryClient] = useState(createQueryClient);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RootNavigator />
+    </QueryClientProvider>
+  );
+}
+
+// 家族に入っていればホーム、そうでなければ初回ガイドを出す。
+// 家族を作る・参加する・引き継ぐと、自分の情報が変わり、自動でホームに切り替わる
+function RootNavigator() {
   const { scheme, colors } = useTheme();
+  const { status, retry } = useSession();
   // 読み込みに失敗しても、標準の書体で表示を続ける
-  const [loaded, error] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
+  const ready = (fontsLoaded || fontError) && status !== 'loading';
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (!loaded && !error) return null;
+  if (!ready) return null;
+  if (status === 'error') return <LoadError onRetry={retry} />;
 
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Screen name="(main)" />
+        <Stack.Protected guard={status === 'ready'}>
+          <Stack.Screen name="(main)" />
+        </Stack.Protected>
+        <Stack.Protected guard={status !== 'ready'}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
       </Stack>
     </>
   );
