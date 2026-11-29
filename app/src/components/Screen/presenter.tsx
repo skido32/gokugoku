@@ -1,12 +1,13 @@
-import type { ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-// 画面の外枠。上部の帯の色と見出しをそろえる
-export function Screen({ title, children }: { title: string; children?: ReactNode }) {
+type Props = { title: string; children?: ReactNode };
+
+export const ScreenPresenter: FC<Props> = ({ title, children }) => {
   const { colors } = useTheme();
 
   return (
@@ -17,7 +18,7 @@ export function Screen({ title, children }: { title: string; children?: ReactNod
       <View style={styles.body}>{children}</View>
     </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

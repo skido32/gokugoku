@@ -517,7 +517,9 @@ app/                         # Expo(expo-router)。Node 24
     │   │   ├── history.tsx
     │   │   └── settings.tsx # 子ども、メンバー、招待、引き継ぎ、削除
     │   └── invite/[code].tsx # 招待リンクから開いたとき
-    ├── components/          # FeedButton, ChildColumn, HistoryList など
+    ├── components/
+    │   ├── pages/           # 画面ごとのコンポーネント(Home, History, Settings など)
+    │   └── FeedButton/      # 複数の画面で使う部品(index.tsx / presenter.tsx / hooks.ts)
     ├── constants/theme.ts   # 色・文字・大きさ(5.4)
     ├── lib/
     │   ├── api/             # API の型・クライアント
@@ -526,6 +528,20 @@ app/                         # Expo(expo-router)。Node 24
     │   └── retry.ts         # 再送ロジック
     └── hooks/               # useDashboard(ポーリング), useFeed(楽観的更新)
 ```
+- **コンポーネントの書き方**
+  - 1つのコンポーネントを1つのディレクトリ(パスカルケース)にし、次のファイルに分ける。外からは、ディレクトリ(`index.tsx`)だけを読み込む。
+
+    | ファイル | 役割 |
+    |---|---|
+    | `hooks.ts` | データの取得、状態、ビジネスロジック。`useXxx` を返す。ロジックがなければ置かない |
+    | `presenter.tsx` | 表示だけ。props を受け取って描画する(`XxxPresenter`)。API を呼ばない |
+    | `index.tsx` | hooks を呼び、結果を presenter に渡す(`Xxx`)。読み込み中・空のときに何を出すかも、ここで決める |
+  - presenter が使ってよいフックは、**表示のためのものだけ**(`useTheme`、セーフエリアなど)。データや状態を扱うフックは hooks.ts に置く。
+  - そのコンポーネントの中だけで使う子は、サブディレクトリに置く。複数の画面で使うものは `components/` の直下に置く。
+  - 複数のコンポーネントで共有するロジック(`useDashboard` など)は `src/hooks/`、React に依存しない計算(経過時間など)は `src/lib/` に置き、hooks.ts から組み合わせる。
+  - `StyleSheet` は presenter.tsx の末尾に置く。
+  - `src/app/` の画面のファイルは、`components/pages/` のコンポーネントを `export { Home as default } from '@/components/pages/Home';` のように渡すだけにする。`_layout.tsx` は画面の構成(タブ、ガード、書体の読み込み)だけを持つ。
+  - テスト: hooks.ts は `renderHook` で、presenter は props を渡して描画して確かめる(API を偽装せずに表示を試せる)。
 - CI では、ESLint、型検査、Jest に加えて、iOS / Android 向けに JS をまとめられること(`expo export`)を確かめる。ネイティブのビルドは EAS で行う。
 
 ### 5.2 状態管理
