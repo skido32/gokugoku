@@ -506,23 +506,43 @@ erDiagram
 ## 5. フロントエンド設計(アプリ)
 
 ### 5.1 構成
+Expo SDK 58 の標準の構成に合わせ、コードは `src/` に置く。
 ```
-app/                         # Expo(expo-router)
-├── app/
-│   ├── (onboarding)/        # 呼び名 → 家族を作る / 招待コードで参加 / 引き継ぐ
-│   ├── (main)/
-│   │   ├── index.tsx        # ホーム(2人を並べる、「全員」ボタン)
-│   │   ├── history.tsx
-│   │   └── settings/        # 子ども、メンバー、招待、引き継ぎ、削除
-│   └── invite/[code].tsx    # 招待リンクから開いたとき
-├── components/              # FeedButton, ChildColumn, HistoryList など
-├── lib/
-│   ├── api/                 # OpenAPI から生成した型・クライアント
-│   ├── auth.ts              # トークンの保存・読み出し(expo-secure-store)
-│   ├── time.ts              # server_time による補正
-│   └── retry.ts             # 再送ロジック
-└── hooks/                   # useDashboard(ポーリング), useFeed(楽観的更新)
+app/                         # Expo(expo-router)。Node 24
+└── src/
+    ├── app/                 # 画面(ファイルがそのまま画面になる)
+    │   ├── (onboarding)/    # 呼び名 → 家族を作る / 招待コードで参加 / 引き継ぐ
+    │   ├── (main)/          # メニュー(ホーム / 履歴 / 設定)。ネイティブのタブ
+    │   │   ├── index.tsx    # ホーム(2人を並べる、「全員」ボタン)
+    │   │   ├── history.tsx
+    │   │   └── settings.tsx # 子ども、メンバー、招待、引き継ぎ、削除
+    │   └── invite/[code].tsx # 招待リンクから開いたとき
+    ├── components/
+    │   ├── pages/           # 画面ごとのコンポーネント(Home, History, Settings など)
+    │   └── FeedButton/      # 複数の画面で使う部品(index.tsx / presenter.tsx / hooks.ts)
+    ├── constants/theme.ts   # 色・文字・大きさ(5.4)
+    ├── lib/
+    │   ├── api/             # API の型・クライアント
+    │   ├── auth.ts          # トークンの保存・読み出し(expo-secure-store)
+    │   ├── time.ts          # server_time による補正
+    │   └── retry.ts         # 再送ロジック
+    └── hooks/               # useDashboard(ポーリング), useFeed(楽観的更新)
 ```
+- **コンポーネントの書き方**
+  - 1つのコンポーネントを1つのディレクトリ(パスカルケース)にし、次のファイルに分ける。外からは、ディレクトリ(`index.tsx`)だけを読み込む。
+
+    | ファイル | 役割 |
+    |---|---|
+    | `hooks.ts` | データの取得、状態、ビジネスロジック。`useXxx` を返す。ロジックがなければ置かない |
+    | `presenter.tsx` | 表示だけ。props を受け取って描画する(`XxxPresenter`)。API を呼ばない |
+    | `index.tsx` | hooks を呼び、結果を presenter に渡す(`Xxx`)。読み込み中・空のときに何を出すかも、ここで決める |
+  - presenter が使ってよいフックは、**表示のためのものだけ**(`useTheme`、セーフエリアなど)。データや状態を扱うフックは hooks.ts に置く。
+  - そのコンポーネントの中だけで使う子は、サブディレクトリに置く。複数の画面で使うものは `components/` の直下に置く。
+  - 複数のコンポーネントで共有するロジック(`useDashboard` など)は `src/hooks/`、React に依存しない計算(経過時間など)は `src/lib/` に置き、hooks.ts から組み合わせる。
+  - `StyleSheet` は presenter.tsx の末尾に置く。
+  - `src/app/` の画面のファイルは、`components/pages/` のコンポーネントを `export { Home as default } from '@/components/pages/Home';` のように渡すだけにする。`_layout.tsx` は画面の構成(タブ、ガード、書体の読み込み)だけを持つ。
+  - テスト: hooks.ts は `renderHook` で、presenter は props を渡して描画して確かめる(API を偽装せずに表示を試せる)。
+- CI では、ESLint、型検査、Jest に加えて、iOS / Android 向けに JS をまとめられること(`expo export`)を確かめる。ネイティブのビルドは EAS で行う。
 
 ### 5.2 状態管理
 - サーバーの状態は、**TanStack Query** で扱う(ポーリング、楽観的更新、再取得)。
@@ -547,7 +567,8 @@ app/                         # Expo(expo-router)
 | 補足の文字 | `#7D665D` | `#C9B4AA` |
 | アクセント(ロゴ、「全員」ボタン) | `#A8475F`(ローズ) | `#F2A7B8` |
 | 淡いアクセント(上部の帯など) | `#FBE3E8` | `#3A2A2C` |
-| 知らせ(重複など) | 背景 `#FFF1D6` / 文字 `#5E400E` | 同じ系統で調整 |
+| 知らせ(重複など) | 背景 `#FFF1D6` / 文字 `#5E400E` | 背景 `#4A3A1E` / 文字 `#FFE3B0` |
+| 区切り線 | `#EADBD0` | `#4E3F3B` |
 
 子どもの色(ボタンの背景 / 文字)。明るさにも差をつけ、色だけに頼らず、位置と名前でも区別する:
 
@@ -555,11 +576,13 @@ app/                         # Expo(expo-router)
 |---|---|---|
 | `blue` | `#79A6DC` / `#263A55` | `#7FA6DA` / `#1F2C40` |
 | `pink` | `#F7BCCA` / `#6E2A3C` | `#F6B9C7` / `#5A2232` |
-| `green` | `#8CCBA6` / `#1F4A33` | 未調整 |
-| `orange` | `#F4B98A` / `#5E3413` | 未調整 |
-| `purple` / `yellow` | 未調整(変更用) | 未調整 |
+| `green` | `#8CCBA6` / `#1F4A33` | `#8CC7A3` / `#183A28` |
+| `orange` | `#F4B98A` / `#5E3413` | `#F0B585` / `#4A280E` |
+| `purple` | `#B9A3DE` / `#3B2A5C` | `#B5A0DA` / `#2E2148` |
+| `yellow` | `#F2D78A` / `#5A4510` | `#EDD285` / `#463509` |
 
-- 文字: 見出しと数字は **Zen Maru Gothic**、本文は **Noto Sans JP**。
+- 文字と背景の組み合わせは、すべて WCAG AA(4.5:1)以上にする。アプリのテストで確かめる(`src/constants/__tests__/theme.test.ts`)。
+- 文字: 見出しと数字は **Zen Maru Gothic**(500 と 700 だけをアプリに入れる)。本文は **OS の標準の書体**(iOS はヒラギノ、Android は Noto Sans CJK)。Noto Sans JP は1つの太さで 5.5MB あり、アプリが重くなるため入れない(Android の標準とほぼ同じ書体でもある)。
 - 授乳ボタンの高さ: 1人なら 132px、2人なら 104px、3〜4人なら 72px(各行の右)。「全員」ボタンは 64px。押せる部分は最小 44px。
 - イラスト: 顔のついたミルクのしずく(マスコット)と、子どもの顔のアイコン。SVG で持つ。絵文字は使わない。
 

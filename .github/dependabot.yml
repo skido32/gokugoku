@@ -10,6 +10,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+  - package-ecosystem: npm
+    directory: "/app"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    # Expo の SDK に合わせた版は `npx expo install --fix` で上げる。SDK の更新は手で行う
+    ignore:
+      - dependency-name: "expo*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native*"
+      - dependency-name: "react"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

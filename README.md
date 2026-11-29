@@ -30,7 +30,7 @@
 | ディレクトリ | 内容 |
 |---|---|
 | `api/` | Rails 8.1(API mode)+ PostgreSQL |
-| `app/` | React Native(Expo)のアプリ(これから作る) |
+| `app/` | React Native(Expo SDK 58)のアプリ |
 | `web/` | Next.js。説明ページ、プライバシーポリシー、招待リンクの受け口(静的出力) |
 
 本番は、API を Fly.io、DB を Neon、Web を Cloudflare Pages に置く予定です(設計書 8 章)。
@@ -45,6 +45,14 @@ API のテスト / Lint:
 ```sh
 docker compose exec api bin/rails test
 docker compose exec api bin/rubocop
+```
+
+アプリ(Node 24 が必要。`app/.node-version`):
+```sh
+cd app
+npm install
+npx expo start                  # 開発サーバー。Expo Go か開発ビルドで開く
+npm run lint && npm run typecheck && npm test
 ```
 
 コミットのルールは [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
