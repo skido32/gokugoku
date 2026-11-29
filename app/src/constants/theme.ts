@@ -1,0 +1,69 @@
+// 色・文字・大きさ(design.md 5.4)。値を変えるときは、設計書も直す
+export type Scheme = 'light' | 'dark';
+
+export const palette = {
+  light: {
+    background: '#FBF5EF', // ミルクのようなベージュ
+    surface: '#FFFFFF',
+    text: '#4A3A35',
+    textMuted: '#7D665D',
+    accent: '#A8475F', // ローズ(ロゴ、「全員」ボタン)
+    onAccent: '#FFFFFF',
+    accentSoft: '#FBE3E8', // 上部の帯など
+    border: '#EADBD0',
+    notice: '#FFF1D6',
+    onNotice: '#5E400E',
+  },
+  dark: {
+    background: '#2A211F', // ココア
+    surface: '#3A2E2B',
+    text: '#F6EBE4',
+    textMuted: '#C9B4AA',
+    accent: '#F2A7B8',
+    onAccent: '#2A211F',
+    accentSoft: '#3A2A2C',
+    border: '#4E3F3B',
+    notice: '#4A3A1E',
+    onNotice: '#FFE3B0',
+  },
+} as const;
+
+export type Palette = { [K in keyof typeof palette.light]: string };
+
+// 子どもの色。DB には名前で持つ(ui-brief.md 4)。背景と、その上の文字
+export const CHILD_COLORS = ['blue', 'pink', 'green', 'orange', 'purple', 'yellow'] as const;
+export type ChildColor = (typeof CHILD_COLORS)[number];
+
+export const childPalette: Record<Scheme, Record<ChildColor, { fill: string; onFill: string }>> = {
+  light: {
+    blue: { fill: '#79A6DC', onFill: '#263A55' },
+    pink: { fill: '#F7BCCA', onFill: '#6E2A3C' },
+    green: { fill: '#8CCBA6', onFill: '#1F4A33' },
+    orange: { fill: '#F4B98A', onFill: '#5E3413' },
+    purple: { fill: '#B9A3DE', onFill: '#3B2A5C' },
+    yellow: { fill: '#F2D78A', onFill: '#5A4510' },
+  },
+  dark: {
+    blue: { fill: '#7FA6DA', onFill: '#1F2C40' },
+    pink: { fill: '#F6B9C7', onFill: '#5A2232' },
+    green: { fill: '#8CC7A3', onFill: '#183A28' },
+    orange: { fill: '#F0B585', onFill: '#4A280E' },
+    purple: { fill: '#B5A0DA', onFill: '#2E2148' },
+    yellow: { fill: '#EDD285', onFill: '#463509' },
+  },
+};
+
+// 見出しと数字は Zen Maru Gothic。本文は OS の標準の書体(design.md 5.4)
+export const fonts = {
+  roundedMedium: 'ZenMaruGothic_500Medium',
+  roundedBold: 'ZenMaruGothic_700Bold',
+} as const;
+
+export const sizes = {
+  minTouch: 44, // 押せる部分の最小
+  button: 56, // ボタンの最小(ui-brief.md 3)
+  feedButton: { one: 132, two: 104, many: 72 }, // 授乳ボタンの高さ(子どもの人数ごと)
+  allButton: 64, // 「全員」ボタン
+  gutter: 16,
+  radius: { card: 24, button: 20, chip: 13 },
+} as const;
