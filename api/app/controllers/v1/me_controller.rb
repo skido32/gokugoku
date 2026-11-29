@@ -9,6 +9,12 @@ class V1::MeController < ApplicationController
     render json: me_json
   end
 
+  # アカウントを削除する(F-DATA-1, F-DATA-2)
+  def destroy
+    current_user.delete_account!
+    head :no_content
+  end
+
   private
     def me_json
       membership = current_user.membership

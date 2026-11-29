@@ -18,4 +18,13 @@ class User < ApplicationRecord
       .where(created_at: ...threshold)
       .where.not(id: Session.where(last_used_at: threshold..).select(:user_id))
   }
+
+  # アカウントを削除する(F-DATA-1)。家族に入っていれば先に抜ける。
+  # 最後の1人なら、家族と子ども・記録も消える(F-DATA-2, Membership#withdraw!)
+  def delete_account!
+    transaction do
+      membership&.withdraw!
+      destroy!
+    end
+  end
 end

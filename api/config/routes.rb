@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   namespace :v1, defaults: { format: :json } do
     resources :accounts, only: :create
-    resource :me, only: %i[show update], controller: :me
+    resource :me, only: %i[show update destroy], controller: :me
     resources :transfer_codes, only: :create
     resources :transfers, only: :create
     delete "sessions/others", to: "sessions#destroy_others"
