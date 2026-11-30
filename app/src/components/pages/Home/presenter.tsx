@@ -1,11 +1,13 @@
 import type { FC } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AmountEditor, type EditorItem } from '@/components/AmountEditor';
 import { FeedButton } from '@/components/FeedButton';
 import { Screen } from '@/components/Screen';
 import { sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { FeedingKind } from '@/lib/api';
+import type { FeedingEdit } from '@/lib/home-view';
 
 import { ChildCard } from './ChildCard';
 import type { ChildView, Layout, RecordedBarView, RowView } from './hooks';
@@ -26,6 +28,10 @@ type Props = {
   onChangeKind: (kind: FeedingKind) => void;
   onUndo: () => void;
   onResend: (clientRequestId: string) => void;
+  editor: { key: string; title: string; items: EditorItem[] } | null;
+  onOpenEditor: () => void;
+  onCloseEditor: () => void;
+  onSaveEditor: (edits: Record<string, FeedingEdit>) => void;
 };
 
 // 上から、経過時間 → 直近の記録 → 授乳ボタン。ボタンは親指の届く下に置く(ui-brief.md 5.1)。
@@ -44,6 +50,10 @@ export const HomePresenter: FC<Props> = ({
   onChangeKind,
   onUndo,
   onResend,
+  editor,
+  onOpenEditor,
+  onCloseEditor,
+  onSaveEditor,
 }) => {
   const { colors, childColors } = useTheme();
 
@@ -84,7 +94,7 @@ export const HomePresenter: FC<Props> = ({
                   </Text>
                 </Pressable>
               )}
-              {recordedBar && <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} />}
+              {recordedBar && <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} onEdit={onOpenEditor} />}
             </View>
           )}
 
@@ -112,6 +122,7 @@ export const HomePresenter: FC<Props> = ({
           )}
         </View>
       </View>
+      {editor && <AmountEditor key={editor.key} title={editor.title} items={editor.items} onSave={onSaveEditor} onClose={onCloseEditor} />}
     </Screen>
   );
 };

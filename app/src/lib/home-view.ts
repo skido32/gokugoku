@@ -17,12 +17,14 @@ export type LocalFeed = {
 export type Overlay = {
   feeds: LocalFeed[];
   undone: ReadonlySet<string>; // 取り消した操作(clientRequestId)
-  kinds: Readonly<Record<string, FeedingKind>>; // 種類を変えた記録(feeding id → 種類)
+  edits: Readonly<Record<string, FeedingEdit>>; // 直した記録(feeding id → 新しい種類・量)
 };
+
+export type FeedingEdit = { kind: FeedingKind; amount_ml?: number | null }; // amount_ml を省くと、量は変えない
 
 export type FeedEntry = Feeding & { status: SendStatus; clientRequestId: string | null };
 
-export const emptyOverlay: Overlay = { feeds: [], undone: new Set(), kinds: {} };
+export const emptyOverlay: Overlay = { feeds: [], undone: new Set(), edits: {} };
 
 export function mergeFeedings(dashboard: Dashboard, overlay: Overlay, me: { id: string; name: string | null }): FeedEntry[] {
   const undoneOperations = new Set(
@@ -68,9 +70,10 @@ export function mergeFeedings(dashboard: Dashboard, overlay: Overlay, me: { id: 
   return entries
     .filter((entry) => !undoneOperations.has(entry.operation_id))
     .map((entry) => {
-      const kind = overlay.kinds[entry.id];
-      if (kind === undefined) return entry;
-      return { ...entry, kind, amount_ml: kind === 'breast' ? null : entry.amount_ml };
+      const edit = overlay.edits[entry.id];
+      if (edit === undefined) return entry;
+      const amount = edit.amount_ml === undefined ? entry.amount_ml : edit.amount_ml;
+      return { ...entry, kind: edit.kind, amount_ml: edit.kind === 'breast' ? null : amount };
     })
     .sort((a, b) => Date.parse(b.fed_at) - Date.parse(a.fed_at) || b.id.localeCompare(a.id));
 }

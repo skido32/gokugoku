@@ -46,8 +46,20 @@ describe('ホームの記録(サーバーとこの端末の操作を重ねる)',
   it('種類を変えた記録は、新しい種類で出す。母乳なら量を消す', () => {
     const withAmount = feeding({ id: 'f1', child_id: AO.id, fed_at: '2026-11-30T10:00:00Z', amount_ml: 100 });
 
-    const [entry] = mergeFeedings(dashboard({ recent_feedings: [withAmount] }), overlay({ kinds: { f1: 'breast' } }), ME);
+    const [entry] = mergeFeedings(dashboard({ recent_feedings: [withAmount] }), overlay({ edits: { f1: { kind: 'breast' } } }), ME);
     expect([entry.kind, entry.amount_ml]).toEqual(['breast', null]);
+
+    const [mixed] = mergeFeedings(dashboard({ recent_feedings: [withAmount] }), overlay({ edits: { f1: { kind: 'mixed' } } }), ME);
+    expect([mixed.kind, mixed.amount_ml]).toEqual(['mixed', 100]);
+  });
+
+  it('量を入れた記録は、新しい量で出す', () => {
+    const [entry] = mergeFeedings(
+      dashboard({ recent_feedings: [feeding({ id: 'f1', child_id: AO.id, fed_at: '2026-11-30T10:00:00Z' })] }),
+      overlay({ edits: { f1: { kind: 'formula', amount_ml: 140 } } }),
+      ME,
+    );
+    expect([entry.kind, entry.amount_ml]).toEqual(['formula', 140]);
   });
 
   it('前回の記録: 直近24時間になければ、それより前の記録を使う。取り消したものは使わない', () => {

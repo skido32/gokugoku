@@ -109,6 +109,45 @@ describe('useFeed', () => {
     expect(view()).toEqual([]);
   });
 
+  it('量を入れると、種類と量を PATCH で送る', async () => {
+    serve({
+      'POST /v1/feedings': [[201, feedingResult('op1', [created])]],
+      'PATCH /v1/feedings/f1': [[200, { ...created, amount_ml: 140 }]],
+      'GET /v1/dashboard': [[200, dashboard()]],
+    });
+    const { result, view } = await renderFeed();
+
+    let clientRequestId = '';
+    await act(async () => {
+      clientRequestId = result.current.feed([AO.id]).clientRequestId;
+    });
+    await waitFor(() => expect(view()[0].status).toBe('sent'));
+    await act(async () => result.current.edit(clientRequestId, { f1: { kind: 'formula', amount_ml: 140 } }));
+
+    expect(view()[0].amount_ml).toBe(140);
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init.method === 'PATCH')).toBe(true));
+    const patch = fetchMock.mock.calls.find(([, init]) => init.method === 'PATCH')!;
+    expect(JSON.parse(patch[1].body)).toEqual({ feeding: { kind: 'formula', amount_ml: 140 } });
+  });
+
+  it('直せなければ、元に戻して知らせる', async () => {
+    serve({
+      'POST /v1/feedings': [[201, feedingResult('op1', [created])]],
+      'PATCH /v1/feedings/f1': [[422, { error: { code: 'validation_failed', message: 'x' } }]],
+    });
+    const { result, view } = await renderFeed();
+
+    let clientRequestId = '';
+    await act(async () => {
+      clientRequestId = result.current.feed([AO.id]).clientRequestId;
+    });
+    await waitFor(() => expect(view()[0].status).toBe('sent'));
+    await act(async () => result.current.edit(clientRequestId, { f1: { kind: 'formula', amount_ml: 140 } }));
+
+    await waitFor(() => expect(result.current.error).toMatch(/直せませんでした/));
+    expect(view()[0].amount_ml).toBeNull();
+  });
+
   it('種類を変えると、すぐに出し、記録ごとに PATCH を送る', async () => {
     serve({
       'POST /v1/feedings': [[201, feedingResult('op1', [{ ...created, amount_ml: 100 }])]],
@@ -122,7 +161,7 @@ describe('useFeed', () => {
       clientRequestId = result.current.feed([AO.id]).clientRequestId;
     });
     await waitFor(() => expect(view()[0].status).toBe('sent'));
-    await act(async () => result.current.changeKind(clientRequestId, 'breast'));
+    await act(async () => result.current.edit(clientRequestId, { f1: { kind: 'breast' } }));
 
     expect(view()[0]).toMatchObject({ kind: 'breast', amount_ml: null });
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init.method === 'PATCH')).toBe(true));
