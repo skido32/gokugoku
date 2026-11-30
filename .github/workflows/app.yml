@@ -23,6 +23,9 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run typegen # 型つきのルート(.expo/types)を作り、画面の移動先の誤りも型検査で見つける
+        env:
+          CI: 1
       - run: npm run typecheck
       - run: npm test -- --ci
       # ネイティブのビルドはしないが、iOS / Android 向けに JS をまとめられることを確かめる
