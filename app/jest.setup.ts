@@ -9,3 +9,11 @@ jest.mock('expo-secure-store', () => {
     __store: store,
   };
 });
+
+// 記録の冪等性キー。テストでは Node の乱数で作る
+jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID() }));
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(async () => undefined),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));

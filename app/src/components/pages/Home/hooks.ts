@@ -1,0 +1,191 @@
+import * as Haptics from 'expo-haptics';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import { useAppActive } from '@/hooks/use-app-active';
+import { POLL_INTERVAL, useDashboard } from '@/hooks/use-dashboard';
+import { useFeed } from '@/hooks/use-feed';
+import { useIdle } from '@/hooks/use-idle';
+import { useNow } from '@/hooks/use-now';
+import { useSession } from '@/hooks/use-session';
+import type { DashboardChild, DuplicateWarning, Feeding, FeedingKind } from '@/lib/api';
+import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
+import { groupRows, lastFeedings, mergeFeedings, type SendStatus } from '@/lib/home-view';
+import { clockLabel, elapsedLabel } from '@/lib/time';
+
+export const RECORDED_BAR_MS = 5_000; // 「記録しました」を出す時間(F-FEED-11)
+export const COOLDOWN_MS = 3_000; // 押したボタンを押せなくする時間(F-FEED-7)
+export const IDLE_TIMEOUT_MS = 5 * 60_000; // 操作がなければ、ポーリングを止める(design.md 4.4)
+
+export type Layout = 'one' | 'two' | 'many';
+
+export type ChildView = {
+  id: string;
+  name: string;
+  color: DashboardChild['color'];
+  elapsed: string | null; // 記録がなければ null(「記録なし」)
+  lastTime: string | null;
+  lastDetail: string | null; // 「ミルク 120ml」
+  cooling: boolean;
+};
+
+export type RowView = {
+  key: string;
+  time: string;
+  items: { childId: string; name: string; color: DashboardChild['color']; detail: string }[];
+  recorder: string;
+  status: SendStatus;
+  clientRequestId: string | null;
+};
+
+export type RecordedBarView = {
+  title: string;
+  kinds: { name: string; kind: string }[]; // 複数の子を記録したときの、子ごとの種類
+  selectedKind: FeedingKind | null; // 1人のとき
+  canChangeKind: boolean; // 応答が届くまでは変えられない
+  warnings: string[];
+};
+
+const detail = (feeding: Pick<Feeding, 'kind' | 'amount_ml'>) =>
+  hasAmount(feeding.kind) && feeding.amount_ml !== null ? `${KIND_LABELS[feeding.kind]} ${feeding.amount_ml}ml` : KIND_LABELS[feeding.kind];
+
+const togetherLabel = (count: number) => (count === 2 ? 'ふたり' : 'みんな');
+
+// ホーム(ui-brief.md 5.1)。子どもごとの経過時間と記録ボタン、「全員」ボタン、直近24時間の記録
+export const useHome = () => {
+  const { me } = useSession();
+  const appActive = useAppActive();
+  const focused = useIsFocused();
+  const { idle, touch } = useIdle(IDLE_TIMEOUT_MS);
+  const polling = appActive && focused && !idle;
+  const query = useDashboard(polling);
+  const offset = query.data?.offset ?? 0;
+  const { overlay, error, clearError, feed, resend, undo, changeKind } = useFeed({ offset });
+  const [recorded, setRecorded] = useState<{ clientRequestId: string; warnings: DuplicateWarning[] } | null>(null);
+  const [cooling, setCooling] = useState<ReadonlySet<string>>(new Set());
+  const now = useNow(offset, `${polling}:${overlay.feeds.length}`);
+
+  // 操作に戻った・前面に戻ったら、すぐに取り直す(止めていた間の変化を出す)
+  const { refetch, dataUpdatedAt } = query;
+  useEffect(() => {
+    if (polling && dataUpdatedAt > 0 && Date.now() - dataUpdatedAt > POLL_INTERVAL) refetch();
+  }, [polling, dataUpdatedAt, refetch]);
+
+  // 「記録しました」は5秒で消す。重複の知らせが届いたら、読めるよう数え直す
+  useEffect(() => {
+    if (!recorded) return;
+    const timer = setTimeout(() => setRecorded(null), RECORDED_BAR_MS);
+    return () => clearTimeout(timer);
+  }, [recorded]);
+
+  const dashboard = query.data?.dashboard;
+  if (!dashboard || !me) {
+    return { status: query.isError ? ('error' as const) : ('loading' as const), onRetry: () => refetch() };
+  }
+
+  const children = [...dashboard.children].sort((a, b) => a.position - b.position);
+  const childById = new Map(children.map((child) => [child.id, child]));
+  const entries = mergeFeedings(dashboard, overlay, me.user);
+  const latest = lastFeedings(dashboard, entries, overlay);
+
+  const startCooldown = (key: string) => {
+    setCooling((current) => new Set(current).add(key));
+    setTimeout(
+      () =>
+        setCooling((current) => {
+          const next = new Set(current);
+          next.delete(key);
+          return next;
+        }),
+      COOLDOWN_MS,
+    );
+  };
+
+  const record = (childIds: string[], cooldownKey: string) => {
+    if (cooling.has(cooldownKey)) return;
+    touch();
+    clearError();
+    startCooldown(cooldownKey);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    const { clientRequestId, result } = feed(childIds);
+    setRecorded({ clientRequestId, warnings: [] });
+    result.then((value) => {
+      if (value && value.warnings.length > 0) {
+        setRecorded((current) => (current?.clientRequestId === clientRequestId ? { clientRequestId, warnings: value.warnings } : current));
+      }
+    });
+  };
+
+  const recordedFeed = recorded && overlay.feeds.find((item) => item.clientRequestId === recorded.clientRequestId);
+  const recordedEntries = recorded
+    ? entries
+        .filter((entry) => entry.clientRequestId === recorded.clientRequestId)
+        .sort((a, b) => (childById.get(a.child_id)?.position ?? 0) - (childById.get(b.child_id)?.position ?? 0))
+    : [];
+
+  return {
+    status: 'ready' as const,
+    layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
+    childViews: children.map<ChildView>((child) => {
+      const last = latest[child.id];
+      return {
+        id: child.id,
+        name: child.name,
+        color: child.color,
+        elapsed: last ? elapsedLabel(last.fed_at, now) : null,
+        lastTime: last ? clockLabel(last.fed_at, now) : null,
+        lastDetail: last ? detail(last) : null,
+        cooling: cooling.has(child.id),
+      };
+    }),
+    allButton:
+      children.length >= 2 ? { label: `${togetherLabel(children.length)}に授乳`, cooling: cooling.has('all') } : null,
+    rows: groupRows(entries).map<RowView>((row) => ({
+      key: row.key,
+      time: clockLabel(row.fedAt, now),
+      items: row.items
+        .filter((item) => childById.has(item.childId))
+        .sort((a, b) => childById.get(a.childId)!.position - childById.get(b.childId)!.position)
+        .map((item) => {
+          const child = childById.get(item.childId)!;
+          return { childId: child.id, name: child.name, color: child.color, detail: detail({ kind: item.kind, amount_ml: item.amountMl }) };
+        }),
+      recorder: recorderLabel(row.recorder),
+      status: row.status,
+      clientRequestId: row.clientRequestId,
+    })),
+    recordedBar:
+      recorded && recordedFeed && recordedEntries.length > 0
+        ? ({
+            title: recordedEntries.length > 1 ? `${togetherLabel(recordedEntries.length)}に記録しました` : '記録しました',
+            kinds:
+              recordedEntries.length > 1
+                ? recordedEntries.map((entry) => ({ name: childById.get(entry.child_id)?.name ?? '', kind: KIND_LABELS[entry.kind] }))
+                : [],
+            selectedKind: recordedEntries.length === 1 ? recordedEntries[0].kind : null,
+            canChangeKind: recordedEntries.length === 1 && recordedFeed.result !== null,
+            warnings: recorded.warnings.map((warning) => {
+              const name = childById.get(warning.child_id)?.name;
+              const message = duplicateMessage(warning.by.name, warning.seconds_ago);
+              return recordedEntries.length > 1 && name ? `${name}: ${message}` : message;
+            }),
+          } satisfies RecordedBarView)
+        : null,
+    error,
+    onDismissError: clearError,
+    onTouch: touch,
+    onFeed: (childId: string) => record([childId], childId),
+    onFeedAll: () => record(children.map((child) => child.id), 'all'),
+    onChangeKind: (kind: FeedingKind) => {
+      if (!recorded) return;
+      changeKind(recorded.clientRequestId, kind);
+      setRecorded({ ...recorded }); // 5秒を数え直す
+    },
+    onUndo: () => {
+      if (!recorded) return;
+      undo(recorded.clientRequestId);
+      setRecorded(null);
+    },
+    onResend: resend,
+  };
+};

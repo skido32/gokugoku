@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, request } from '@/lib/api/client';
+import { ApiError, NetworkError, request, requestIfChanged } from '@/lib/api/client';
 
 const fetchMock = jest.fn();
 
@@ -59,5 +59,21 @@ describe('request', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
 
     await expect(request('/v1/me')).rejects.toBeInstanceOf(NetworkError);
+  });
+});
+
+describe('requestIfChanged(ポーリング)', () => {
+  it('前回の ETag を送り、304 なら null を返す', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
+
+    await expect(requestIfChanged('/v1/dashboard', { token: 't', etag: 'W/"abc"' })).resolves.toBeNull();
+    expect(fetchMock.mock.calls[0][1].headers['If-None-Match']).toBe('W/"abc"');
+  });
+
+  it('変化があれば、内容と新しい ETag を返す', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { ETag: 'W/"new"' } }));
+
+    await expect(requestIfChanged('/v1/dashboard', { token: 't', etag: null })).resolves.toEqual({ data: { ok: true }, etag: 'W/"new"' });
+    expect(fetchMock.mock.calls[0][1].headers['If-None-Match']).toBeUndefined();
   });
 });

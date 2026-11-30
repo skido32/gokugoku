@@ -1,0 +1,115 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
+
+import { useHome } from '@/components/pages/Home/hooks';
+import { sessionKeys } from '@/hooks/use-session';
+import { AO, MOMO, child, dashboard, feeding, feedingResult } from '@/test/fixtures';
+import { createWrapper, fetchMock, serve } from '@/test/helpers';
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+
+const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+
+async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[0] = {}) {
+  serve({ 'GET /v1/me': [[200, ME]], 'GET /v1/dashboard': [[200, board]], ...routes });
+  const { queryClient, wrapper } = createWrapper();
+  queryClient.setQueryData(sessionKeys.token, 'token');
+  queryClient.setQueryData(sessionKeys.me, ME);
+  const hook = await renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(hook.result.current.status).toBe('ready'));
+  return hook;
+}
+
+type Ready = Extract<ReturnType<typeof useHome>, { status: 'ready' }>;
+const ready = (value: ReturnType<typeof useHome>) => value as Ready;
+
+describe('useHome', () => {
+  it('子どもごとに、前回からの経過時間を出す。記録がなければ「記録なし」', async () => {
+    const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000).toISOString();
+    const board = dashboard({
+      server_time: new Date().toISOString(),
+      recent_feedings: [feeding({ id: 'f0', child_id: AO.id, fed_at: lastFed, amount_ml: 120 })],
+    });
+    const { result } = await renderHome(board);
+
+    const [ao, momo] = ready(result.current).childViews;
+    expect(ao).toMatchObject({ name: 'あお', elapsed: '2時間10分前', lastDetail: 'ミルク 120ml' });
+    expect(momo).toMatchObject({ name: 'もも', elapsed: null });
+    expect(ready(result.current).rows[0]).toMatchObject({ recorder: 'パパ', items: [{ name: 'あお', detail: 'ミルク 120ml' }] });
+  });
+
+  it('子どもの人数で、配置と「全員」ボタンを変える', async () => {
+    const one = await renderHome(dashboard({ children: [AO] }));
+    expect(ready(one.result.current)).toMatchObject({ layout: 'one', allButton: null });
+
+    const two = await renderHome();
+    expect(ready(two.result.current)).toMatchObject({ layout: 'two', allButton: { label: 'ふたりに授乳' } });
+
+    const four = [AO, MOMO, child({ id: 'c3', name: 'そら', position: 2 }), child({ id: 'c4', name: 'はな', position: 3 })];
+    const many = await renderHome(dashboard({ children: four }));
+    expect(ready(many.result.current)).toMatchObject({ layout: 'many', allButton: { label: 'みんなに授乳' } });
+  });
+
+  it('押すと、確認なしで記録し、振動して「記録しました」を出す。ボタンはしばらく押せない', async () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1', recorded_by: { id: 'u1', name: 'ママ' } });
+    const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created])]] });
+
+    await act(async () => ready(result.current).onFeed(AO.id));
+
+    expect(Haptics.notificationAsync).toHaveBeenCalled();
+    expect(ready(result.current).childViews[0]).toMatchObject({ cooling: true, elapsed: 'たった今' });
+    expect(ready(result.current).recordedBar).toMatchObject({ title: '記録しました', selectedKind: 'formula' });
+    await waitFor(() => expect(ready(result.current).recordedBar?.canChangeKind).toBe(true));
+
+    // 押せない間のタップは、記録しない
+    await act(async () => ready(result.current).onFeed(AO.id));
+    expect(fetchMock.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+  });
+
+  it('「ふたりに授乳」は、子ごとの種類を出す', async () => {
+    const at = new Date().toISOString();
+    const pair = [
+      feeding({ id: 'f1', child_id: AO.id, fed_at: at, operation_id: 'op1' }),
+      feeding({ id: 'f2', child_id: MOMO.id, fed_at: at, operation_id: 'op1', kind: 'mixed' }),
+    ];
+    const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', pair)]] });
+
+    await act(async () => ready(result.current).onFeedAll());
+
+    expect(ready(result.current).recordedBar).toMatchObject({
+      title: 'ふたりに記録しました',
+      kinds: [
+        { name: 'あお', kind: 'ミルク' },
+        { name: 'もも', kind: '混合' },
+      ],
+      selectedKind: null,
+    });
+    expect(ready(result.current).rows[0].items.map((item) => item.name)).toEqual(['あお', 'もも']);
+  });
+
+  it('パートナーが直前に記録していたら、記録した上で知らせる', async () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
+    const warning = { code: 'possibly_duplicate' as const, child_id: AO.id, by: { name: 'パパ' }, seconds_ago: 130 };
+    const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created], [warning])]] });
+
+    await act(async () => ready(result.current).onFeed(AO.id));
+
+    await waitFor(() => expect(ready(result.current).recordedBar?.warnings).toEqual(['パパが2分前に記録済みです']));
+  });
+
+  it('取り消すと、「記録しました」を閉じて、記録を消す', async () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
+    const { result } = await renderHome(dashboard(), {
+      'POST /v1/feedings': [[201, feedingResult('op1', [created])]],
+      'DELETE /v1/feedings/operations/op1': [[204]],
+    });
+
+    await act(async () => ready(result.current).onFeed(AO.id));
+    await waitFor(() => expect(ready(result.current).recordedBar?.canChangeKind).toBe(true));
+    await act(async () => ready(result.current).onUndo());
+
+    expect(ready(result.current).recordedBar).toBeNull();
+    expect(ready(result.current).rows).toEqual([]);
+    expect(ready(result.current).childViews[0].elapsed).toBeNull();
+  });
+});
