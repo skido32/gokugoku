@@ -19,3 +19,10 @@ describe('呼び名', () => {
     expect(validateName('👶'.repeat(20))).toBeNull();
   });
 });
+
+describe('家族名・子どもの名前', () => {
+  it('上限を指定して数える', () => {
+    expect(validateName('あ'.repeat(30), 30)).toBeNull();
+    expect(validateName('あ'.repeat(31), 30)).toBe('too_long');
+  });
+});

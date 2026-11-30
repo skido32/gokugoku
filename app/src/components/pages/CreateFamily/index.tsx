@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
 import type { FC } from 'react';
 
+import { useCreateFamily } from './hooks';
 import { CreateFamilyPresenter } from './presenter';
 
-export const CreateFamily: FC = () => <CreateFamilyPresenter onBack={() => router.back()} />;
+export const CreateFamily: FC = () => <CreateFamilyPresenter {...useCreateFamily()} />;

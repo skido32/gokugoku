@@ -1,6 +1,6 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { signIn, useSession } from '@/hooks/use-session';
+import { enterFamily, finishOnboarding, signIn, useSession } from '@/hooks/use-session';
 import { createWrapper, fetchMock, requestOf, respond, secureStore, TOKEN_KEY } from '@/test/helpers';
 
 async function renderSession() {
@@ -33,6 +33,30 @@ describe('useSession', () => {
 
     const { result } = await renderSession();
 
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+  });
+
+  it('家族を作った直後は、招待の画面を閉じるまで onboarding に留める', async () => {
+    secureStore.set(TOKEN_KEY, 'saved');
+    respond(200, { user: { id: 'u1', name: 'ママ' }, family: null });
+    const { result, queryClient } = await renderSession();
+    await waitFor(() => expect(result.current.status).toBe('onboarding'));
+
+    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }, 'owner', { inviting: true }));
+    await waitFor(() => expect(result.current.me?.family).toEqual({ id: 'f1', name: '山田家', role: 'owner' }));
+    expect(result.current.status).toBe('onboarding');
+
+    await act(() => finishOnboarding(queryClient));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+  });
+
+  it('招待コードで参加すると、すぐに ready', async () => {
+    secureStore.set(TOKEN_KEY, 'saved');
+    respond(200, { user: { id: 'u1', name: 'パパ' }, family: null });
+    const { result, queryClient } = await renderSession();
+    await waitFor(() => expect(result.current.status).toBe('onboarding'));
+
+    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }, 'member'));
     await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 

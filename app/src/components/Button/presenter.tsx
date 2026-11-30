@@ -9,11 +9,13 @@ export type ButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  variant?: 'primary' | 'secondary'; // secondary は、白地に枠(主な操作の脇に置く)
 };
 
-export const ButtonPresenter: FC<ButtonProps> = ({ label, onPress, disabled = false, loading = false }) => {
+export const ButtonPresenter: FC<ButtonProps> = ({ label, onPress, disabled = false, loading = false, variant = 'primary' }) => {
   const { colors } = useTheme();
   const inactive = disabled || loading;
+  const secondary = variant === 'secondary';
 
   return (
     <Pressable
@@ -25,13 +27,17 @@ export const ButtonPresenter: FC<ButtonProps> = ({ label, onPress, disabled = fa
         styles.button,
         inactive
           ? { backgroundColor: colors.disabled }
-          : { backgroundColor: colors.accent, boxShadow: pressed ? 'none' : `0 4px 0 ${colors.accentShadow}` },
-        pressed && styles.pressed,
+          : secondary
+            ? { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accent }
+            : { backgroundColor: colors.accent, boxShadow: pressed ? 'none' : `0 4px 0 ${colors.accentShadow}` },
+        pressed && (secondary ? styles.pressedSecondary : styles.pressed),
       ]}>
       {loading ? (
         <ActivityIndicator color={colors.onDisabled} />
       ) : (
-        <Text style={[styles.label, { color: inactive ? colors.onDisabled : colors.onAccent }]}>{label}</Text>
+        <Text style={[styles.label, { color: inactive ? colors.onDisabled : secondary ? colors.accent : colors.onAccent }]}>
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -46,5 +52,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pressed: { transform: [{ translateY: 4 }] },
+  pressedSecondary: { opacity: 0.7 },
   label: { fontSize: 18, fontWeight: '700' },
 });
