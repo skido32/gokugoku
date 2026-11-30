@@ -255,7 +255,7 @@ erDiagram
 | GET | `/v1/me` | | 自分の情報と所属家族 |
 | PATCH | `/v1/me` | F-FAM-1 | 呼び名を設定する |
 | DELETE | `/v1/me` | F-DATA-1,2 | アカウント削除 |
-| POST | `/v1/families` | F-FAM-1 | 家族を作る |
+| POST | `/v1/families` | F-FAM-1, F-CHILD-1 | 家族と子どもを、まとめて作る |
 | GET | `/v1/family` | F-FAM-1 | 自分の家族とメンバー |
 | PATCH | `/v1/family` | F-FAM-1 | 家族の設定(名前) |
 | POST | `/v1/family/invitations` | F-FAM-3 | 招待コードを発行(リンクはアプリが組み立てる) |
@@ -372,6 +372,9 @@ erDiagram
 - `POST /v1/transfers` は `{ "code": "…" }` を受け取る。誤り・期限切れ・使用済みのコードは、どれも同じ **422** `invalid_code` を返す(どれに当たったかを推測させない)。
 
 #### 家族を作る・参加する・抜ける
+- `POST /v1/families` は、家族と子ども(1〜4人)を**1つのトランザクションで**作る。本文は `{ "family": { "name": "…", "time_zone": "Asia/Tokyo", "children": [{ "name": "あお" }, { "name": "もも", "birthday": "2026-10-01" }] } }`。子どもの色と位置は、並べた順に割り当てる。子どもがいなければ **422** `validation_failed`(`details.children` に `blank`)。
+  - まとめる理由: 子どもは1人以上(F-CHILD-3)。別々に作ると、途中で通信が切れたときに、子どものいない家族が残る。ホームが「子どもがいない」状態を扱わずに済む。
+  - 応答が届かずに送り直した場合は、**409** `already_in_family` になる。アプリは、これを「作れていた」とみなして続ける。
 - `POST /v1/families` と `POST /v1/invitations/accept` は、呼び名が未設定なら **422** `name_required`、すでに家族に入っていれば **409** `already_in_family`。どちらも、成功すると家族とメンバーを返す。
 - `POST /v1/family/invitations` は `{ "code": "…(8文字)", "expires_at": "…" }` を返す。家族の誰でも発行できる。リンク(`https://<ドメイン>/invite/<コード>`)はアプリが組み立てる(API がドメインを知らなくてよいように)。満員なら **422** `family_full`。
 - `POST /v1/invitations/preview` は `{ "family": { "name": "…", "members_count": 2 }, "invited_by": { "name": "ママ" } }` を返す。コードは使わない。
