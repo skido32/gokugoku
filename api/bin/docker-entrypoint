@@ -1,8 +1,5 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
-
+# マイグレーションは、サーバーの起動では流さない。デプロイのたびに bin/release で1回だけ流す。
+# マシンが止まった状態から起きるたびに流すと、起動が遅くなり、DB も無駄に起こすため。
 exec "${@}"
