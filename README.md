@@ -51,7 +51,7 @@ docker compose exec api bin/rubocop
 ```sh
 cd app
 npm install
-npx expo start                  # 開発サーバー。Expo Go か開発ビルドで開く
+npm run dev                     # DB と API(docker compose)を起動してから、開発サーバーを開く。i でシミュレーター
 npm run lint && npm run typecheck && npm test
 ```
 
