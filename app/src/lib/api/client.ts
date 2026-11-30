@@ -28,8 +28,10 @@ type RequestOptions = {
   token?: string | null;
 };
 
-export async function request<T>(path: string, { method = 'GET', body, token }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+type Sent = { response: Response; json: unknown };
+
+async function send(path: string, { method = 'GET', body, token, headers: extra = {} }: RequestOptions & { headers?: Record<string, string> }): Promise<Sent> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extra };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -44,14 +46,29 @@ export async function request<T>(path: string, { method = 'GET', body, token }: 
     throw new NetworkError(error);
   }
 
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204 || response.status === 304) return { response, json: null };
 
   const json = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = json?.error;
+    const error = (json as { error?: { code?: string; details?: Record<string, string[]> } } | null)?.error;
     throw new ApiError(response.status, error?.code ?? 'unknown', error?.details ?? {});
   }
-  return json as T;
+  return { response, json };
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { json } = await send(path, options);
+  return (json ?? undefined) as T;
+}
+
+// ETag つきの GET(ポーリング用)。変化がなければ(304)null を返す
+export async function requestIfChanged<T>(
+  path: string,
+  { token, etag }: { token: string; etag: string | null },
+): Promise<{ data: T; etag: string | null } | null> {
+  const { response, json } = await send(path, { token, headers: etag ? { 'If-None-Match': etag } : {} });
+  if (response.status === 304) return null;
+  return { data: json as T, etag: response.headers.get('ETag') };
 }
 
 export function isApiError(error: unknown, code?: string): error is ApiError {

@@ -1,5 +1,17 @@
-import { request } from './client';
-import type { Account, Family, Invitation, InvitationPreview, Me, NewFamily } from './types';
+import { request, requestIfChanged } from './client';
+import type {
+  Account,
+  Dashboard,
+  Family,
+  Feeding,
+  FeedingKind,
+  FeedingResult,
+  Invitation,
+  InvitationPreview,
+  Me,
+  NewFamily,
+  NewFeeding,
+} from './types';
 
 export { ApiError, NetworkError, isApiError } from './client';
 export type * from './types';
@@ -18,4 +30,11 @@ export const api = {
     request<InvitationPreview>('/v1/invitations/preview', { method: 'POST', token, body: { code } }),
   acceptInvitation: (token: string, code: string) =>
     request<Family>('/v1/invitations/accept', { method: 'POST', token, body: { code } }),
+  getDashboard: (token: string, etag: string | null) => requestIfChanged<Dashboard>('/v1/dashboard', { token, etag }),
+  createFeeding: (token: string, feeding: NewFeeding) =>
+    request<FeedingResult>('/v1/feedings', { method: 'POST', token, body: feeding }),
+  updateFeeding: (token: string, id: string, feeding: { kind?: FeedingKind; amount_ml?: number | null }) =>
+    request<Feeding>(`/v1/feedings/${id}`, { method: 'PATCH', token, body: { feeding } }),
+  undoOperation: (token: string, operationId: string) =>
+    request<void>(`/v1/feedings/operations/${operationId}`, { method: 'DELETE', token }),
 };

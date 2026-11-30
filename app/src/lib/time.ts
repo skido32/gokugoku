@@ -1,0 +1,38 @@
+// 時刻の扱い(design.md 4.5)。経過時間は、端末の時計のずれを server_time で補正して出す(F-VIEW-2)
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+// 端末の時計に足すと、サーバーの時刻になる差
+export function clockOffset(serverTime: string, receivedAt: number): number {
+  return Date.parse(serverTime) - receivedAt;
+}
+
+// 「たった今」「12分前」「2時間10分前」「3日前」
+export function elapsedLabel(fedAt: string, now: number): string {
+  const diff = Math.max(0, now - Date.parse(fedAt));
+  if (diff < MINUTE) return 'たった今';
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}分前`;
+  if (diff < DAY) {
+    const hours = Math.floor(diff / HOUR);
+    const minutes = Math.floor((diff % HOUR) / MINUTE);
+    return minutes === 0 ? `${hours}時間前` : `${hours}時間${minutes}分前`;
+  }
+  return `${Math.floor(diff / DAY)}日前`;
+}
+
+// 「14:05」。今日でなければ「昨日 23:40」「11/28 23:40」(端末の時刻で)
+export function clockLabel(time: string, now: number): string {
+  const date = new Date(time);
+  const hhmm = `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const today = new Date(now);
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  if (date.getTime() >= startOfToday) return hhmm;
+  if (date.getTime() >= startOfToday - DAY) return `昨日 ${hhmm}`;
+  return `${date.getMonth() + 1}/${date.getDate()} ${hhmm}`;
+}
+
+// 次の分の変わり目までの時間(1分ごとの表示の更新を、分の変わり目にそろえる)
+export function msUntilNextMinute(now: number): number {
+  return MINUTE - (now % MINUTE);
+}

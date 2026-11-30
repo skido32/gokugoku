@@ -12,7 +12,7 @@ export const ScreenPresenter: FC<Props> = ({ title, children }) => {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.accent }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.accent }]}>
         {title}
       </Text>
       <View style={styles.body}>{children}</View>
