@@ -654,9 +654,11 @@ app/                         # Expo(expo-router)。Node 24
 |---|---|
 | 環境 | 開発(Docker Compose + Expo の開発ビルド)、本番(Fly.io + Neon) |
 | 本番の構成(第一候補) | api を Fly.io(Docker、東京)で動かし、PostgreSQL は Neon の無料プランを使う。web(静的)は Cloudflare Pages に置く。アプリは EAS Build で作り、TestFlight / 内部テストで配る。**Neon の東京リージョンの有無、Fly の東京の料金を確認したうえで、週3のデプロイ前に最終決定する** |
-| 本番DBの前提 | `DATABASE_URL` で接続する。Neon の接続プーラー(PgBouncer)経由の場合、Rails は `prepared_statements: false` が必要になる見込み(要確認)。本番のDBは primary の1つだけで、cache・cable・queue の別DBは使わない(Solid Cache / Queue / Cable、Action Mailer、Active Job は外した) |
+| 本番DBの前提 | アプリは Neon の接続プーラー(PgBouncer のトランザクションモード)経由で `DATABASE_URL` に接続し、`prepared_statements: false` にする。マイグレーションは advisory lock を使うため、直接接続(`DIRECT_DATABASE_URL`)で流す。本番のDBは primary の1つだけで、cache・cable・queue の別DBは使わない(Solid Cache / Queue / Cable、Action Mailer、Active Job は外した) |
 | 設定 | 環境変数で注入。秘匿情報は、ホスティングの Secrets に置く |
-| マイグレーション | デプロイ時に自動実行。破壊的変更は2段階で行う |
+| マイグレーション | デプロイのたびに、Fly の `release_command`(`bin/release`)で1回だけ流す。サーバーの起動では流さない(止まったマシンが起きるたびに流すと、起動が遅くなり、DB も起こすため)。破壊的変更は2段階で行う |
+| API のマシン | 1台(回数制限をメモリに持つため。4.7)。使われていない間は `suspend` で止め、リクエストで起こす。`/up` は DB に触れないため、ヘルスチェックで DB は起きない |
+| 利用者の IP | Fly のプロキシが付ける `X-Forwarded-For` から、Rails の既定の信頼するプロキシ(プライベートアドレス)で取る。デプロイ後に、ログの `Started ... for <IP>` が利用者の IP になっていることを確かめる |
 | バックアップ | Neon の無料プランで復元できるのは6時間まで(要確認)。**定期的なダンプ(`pg_dump`)を、GitHub Actions で取り、別の場所へ保管する**。保管期間は90日以内とする。復元手順を README に残し、実際に復元を試す |
 | 定期実行 | GitHub Actions の定期実行(1日1回)で、バックアップの後に `bin/rails maintenance:cleanup` を動かす(ADR 0004)。最後に成功した日時を監視する |
 | 監視 | ヘルスチェック(`/up`)、エラー通知(Sentry など。無料枠)。個人情報を送らない設定にする |

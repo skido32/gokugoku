@@ -55,4 +55,27 @@ npm run dev                     # DB と API(docker compose)を起動してか�
 npm run lint && npm run typecheck && npm test
 ```
 
+## デプロイ(API)
+API は Fly.io、DB は Neon に置きます(設計書 8 章)。設定は `api/fly.toml` です。
+
+初回だけ:
+```sh
+brew install flyctl && fly auth login
+cd api
+fly apps create gokugoku-api            # 名前が使われていたら、fly.toml の app も合わせて変える
+# Neon の接続文字列は、Pooled(ホスト名に -pooler)をアプリ用、Direct をマイグレーション用に使う
+fly secrets set --stage \
+  DATABASE_URL='<Pooled の接続文字列>' \
+  DIRECT_DATABASE_URL='<Direct の接続文字列>' \
+  RAILS_MASTER_KEY="$(cat config/master.key)"
+```
+
+デプロイ(マイグレーションは `bin/release` が先に流す):
+```sh
+cd api
+fly deploy --ha=false                   # 1台で動かす(回数制限をメモリに持つため)
+curl https://gokugoku-api.fly.dev/up
+fly logs                                # Started ... for <IP> が自分の IP か確かめる
+```
+
 コミットのルールは [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
