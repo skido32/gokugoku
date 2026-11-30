@@ -4,8 +4,8 @@ import { useRef, useState } from 'react';
 
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { requireToken } from '@/hooks/use-session';
-import { api, type FeedingKind, type FeedingResult } from '@/lib/api';
-import { emptyOverlay, type LocalFeed, type Overlay } from '@/lib/home-view';
+import { api, type FeedingResult } from '@/lib/api';
+import { emptyOverlay, type FeedingEdit, type LocalFeed, type Overlay } from '@/lib/home-view';
 import { isRetryable, withRetry } from '@/lib/retry';
 
 // 授乳の記録・取り消し・種類の変更(F-FEED-1〜11)。
@@ -104,25 +104,41 @@ export function useFeed({ offset }: { offset: number }) {
       });
     },
 
-    // 記録した直後に、種類を1タップで変える(F-FEED-11)。母乳にすると量は空になる
-    changeKind: (clientRequestId: string, kind: FeedingKind) => {
+    // 記録した直後に、種類や量を直す(F-FEED-4, F-FEED-11)。母乳にすると量は空になる。
+    // edits を省いた記録は変えない。すぐに画面へ出し、記録ごとに PATCH を送る
+    edit: (clientRequestId: string, edits: Record<string, FeedingEdit>) => {
       const feed = findFeed(clientRequestId);
       if (!feed?.result) return;
-      const ids = feed.result.feedings.map((feeding) => feeding.id);
-      setOverlay((current) => ({ ...current, kinds: { ...current.kinds, ...Object.fromEntries(ids.map((id) => [id, kind])) } }));
+      const ids = feed.result.feedings.map((feeding) => feeding.id).filter((id) => edits[id] !== undefined);
+      if (ids.length === 0) return;
+      setOverlay((current) => ({ ...current, edits: { ...current.edits, ...edits } }));
 
       const token = requireToken(queryClient);
-      Promise.all(ids.map((id) => withRetry(() => api.updateFeeding(token, id, { kind })))).then(
+      Promise.all(
+        ids.map((id) => {
+          const { kind, amount_ml } = edits[id];
+          const body = amount_ml === undefined ? { kind } : { kind, amount_ml: kind === 'breast' ? null : amount_ml };
+          return withRetry(() => api.updateFeeding(token, id, body));
+        }),
+      ).then(
         (updated) => {
-          updateFeed(clientRequestId, { result: { ...feed.result!, feedings: updated } });
+          const byId = new Map(updated.map((feeding) => [feeding.id, feeding]));
+          setOverlay((current) => ({
+            ...current,
+            feeds: current.feeds.map((item) =>
+              item.clientRequestId === clientRequestId && item.result
+                ? { ...item, result: { ...item.result, feedings: item.result.feedings.map((feeding) => byId.get(feeding.id) ?? feeding) } }
+                : item,
+            ),
+          }));
           refresh();
         },
         () => {
           setOverlay((current) => ({
             ...current,
-            kinds: Object.fromEntries(Object.entries(current.kinds).filter(([id]) => !ids.includes(id))),
+            edits: Object.fromEntries(Object.entries(current.edits).filter(([id]) => !ids.includes(id))),
           }));
-          setError('種類を変えられませんでした。履歴から直してください。');
+          setError('直せませんでした。履歴から直してください。');
         },
       );
     },

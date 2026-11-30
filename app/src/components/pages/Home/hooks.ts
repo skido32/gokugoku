@@ -1,4 +1,6 @@
 import * as Haptics from 'expo-haptics';
+
+import type { EditorItem } from '@/components/AmountEditor';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -10,7 +12,7 @@ import { useNow } from '@/hooks/use-now';
 import { useSession } from '@/hooks/use-session';
 import type { DashboardChild, DuplicateWarning, Feeding, FeedingKind } from '@/lib/api';
 import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
-import { groupRows, lastFeedings, mergeFeedings, type SendStatus } from '@/lib/home-view';
+import { groupRows, lastFeedings, mergeFeedings, type FeedingEdit, type SendStatus } from '@/lib/home-view';
 import { clockLabel, elapsedLabel } from '@/lib/time';
 
 export const RECORDED_BAR_MS = 5_000; // 「記録しました」を出す時間(F-FEED-11)
@@ -43,6 +45,8 @@ export type RecordedBarView = {
   kinds: { name: string; kind: string }[]; // 複数の子を記録したときの、子ごとの種類
   selectedKind: FeedingKind | null; // 1人のとき
   canChangeKind: boolean; // 応答が届くまでは変えられない
+  canEdit: boolean;
+  editLabel: string; // 1人は「量を入れる」、複数は「直す」
   warnings: string[];
 };
 
@@ -60,9 +64,11 @@ export const useHome = () => {
   const polling = appActive && focused && !idle;
   const query = useDashboard(polling);
   const offset = query.data?.offset ?? 0;
-  const { overlay, error, clearError, feed, resend, undo, changeKind } = useFeed({ offset });
+  const { overlay, error, clearError, feed, resend, undo, edit } = useFeed({ offset });
   const [recorded, setRecorded] = useState<{ clientRequestId: string; warnings: DuplicateWarning[] } | null>(null);
   const [cooling, setCooling] = useState<ReadonlySet<string>>(new Set());
+  // 量・種類の入力を開いている操作。開くたびに番号を変え、入力を作り直す
+  const [editing, setEditing] = useState<{ clientRequestId: string; session: number } | null>(null);
   const now = useNow(offset, `${polling}:${overlay.feeds.length}`);
 
   // 操作に戻った・前面に戻ったら、すぐに取り直す(止めていた間の変化を出す)
@@ -164,6 +170,8 @@ export const useHome = () => {
                 : [],
             selectedKind: recordedEntries.length === 1 ? recordedEntries[0].kind : null,
             canChangeKind: recordedEntries.length === 1 && recordedFeed.result !== null,
+            canEdit: recordedFeed.result !== null,
+            editLabel: recordedEntries.length > 1 ? '直す' : '量を入れる',
             warnings: recorded.warnings.map((warning) => {
               const name = childById.get(warning.child_id)?.name;
               const message = duplicateMessage(warning.by.name, warning.seconds_ago);
@@ -178,7 +186,7 @@ export const useHome = () => {
     onFeedAll: () => record(children.map((child) => child.id), 'all'),
     onChangeKind: (kind: FeedingKind) => {
       if (!recorded) return;
-      changeKind(recorded.clientRequestId, kind);
+      edit(recorded.clientRequestId, Object.fromEntries(recordedEntries.map((entry) => [entry.id, { kind }])));
       setRecorded({ ...recorded }); // 5秒を数え直す
     },
     onUndo: () => {
@@ -187,5 +195,41 @@ export const useHome = () => {
       setRecorded(null);
     },
     onResend: resend,
+    onOpenEditor: () => {
+      if (!recorded || !recordedFeed?.result) return;
+      setEditing({ clientRequestId: recorded.clientRequestId, session: Date.now() });
+      setRecorded(null);
+    },
+    editor: editorView(),
+    onCloseEditor: () => setEditing(null),
+    onSaveEditor: (edits: Record<string, FeedingEdit>) => {
+      if (!editing) return;
+      edit(editing.clientRequestId, edits);
+      setEditing(null);
+    },
   };
+
+  // 量・種類の入力に出す、子ごとの今の値(仮の記録ではなく、応答の届いた記録だけ)
+  function editorView(): { key: string; title: string; items: EditorItem[] } | null {
+    if (!editing) return null;
+    const items = entries
+      .filter((entry) => entry.clientRequestId === editing.clientRequestId && entry.status === 'sent')
+      .map((entry) => ({ entry, child: childById.get(entry.child_id) }))
+      .filter((pair): pair is { entry: (typeof entries)[number]; child: DashboardChild } => pair.child !== undefined)
+      .sort((a, b) => a.child.position - b.child.position)
+      .map<EditorItem>(({ entry, child }) => ({
+        feedingId: entry.id,
+        childName: child.name,
+        color: child.color,
+        kind: entry.kind,
+        amountMl: entry.amount_ml,
+        suggestions: child.amount_suggestions,
+      }));
+    if (items.length === 0) return null;
+    return {
+      key: `${editing.clientRequestId}:${editing.session}`,
+      title: items.length > 1 ? `${togetherLabel(items.length)}の記録を直す` : `${items[0].childName}の量と種類`,
+      items,
+    };
+  }
 };

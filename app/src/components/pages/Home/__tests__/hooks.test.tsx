@@ -112,4 +112,40 @@ describe('useHome', () => {
     expect(ready(result.current).rows).toEqual([]);
     expect(ready(result.current).childViews[0].elapsed).toBeNull();
   });
+
+  it('「直す」で、全員分の量と種類を1画面で直せる', async () => {
+    const at = new Date().toISOString();
+    const pair = [
+      feeding({ id: 'f1', child_id: AO.id, fed_at: at, operation_id: 'op1' }),
+      feeding({ id: 'f2', child_id: MOMO.id, fed_at: at, operation_id: 'op1', kind: 'mixed' }),
+    ];
+    const board = dashboard({
+      children: [{ ...AO, amount_suggestions: { formula: { last_ml: 120, frequent_ml: [120] } } }, MOMO],
+    });
+    const { result } = await renderHome(board, {
+      'POST /v1/feedings': [[201, feedingResult('op1', pair)]],
+      'PATCH /v1/feedings/f1': [[200, { ...pair[0], amount_ml: 130 }]],
+      'PATCH /v1/feedings/f2': [[200, { ...pair[1], amount_ml: 40 }]],
+    });
+
+    await act(async () => ready(result.current).onFeedAll());
+    await waitFor(() => expect(ready(result.current).recordedBar).toMatchObject({ editLabel: '直す', canEdit: true }));
+    await act(async () => ready(result.current).onOpenEditor());
+
+    const editor = ready(result.current).editor!;
+    expect(editor.title).toBe('ふたりの記録を直す');
+    expect(editor.items.map((item) => [item.childName, item.kind, item.suggestions.formula?.last_ml])).toEqual([
+      ['あお', 'formula', 120],
+      ['もも', 'mixed', undefined],
+    ]);
+    expect(ready(result.current).recordedBar).toBeNull();
+
+    await act(async () =>
+      ready(result.current).onSaveEditor({ f1: { kind: 'formula', amount_ml: 130 }, f2: { kind: 'mixed', amount_ml: 40 } }),
+    );
+
+    expect(ready(result.current).editor).toBeNull();
+    expect(ready(result.current).rows[0].items.map((item) => item.detail)).toEqual(['ミルク 130ml', '混合 40ml']);
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init.method === 'PATCH')).toHaveLength(2));
+  });
 });
