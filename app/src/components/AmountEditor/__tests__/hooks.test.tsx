@@ -87,3 +87,33 @@ describe('useAmountEditor(開いている間に記録が増えたとき)', () =>
     expect(result.current.drafts.f2).toMatchObject({ kind: 'mixed', amount: 40 });
   });
 });
+
+describe('useAmountEditor(時刻)', () => {
+  const ITEM = {
+    feedingId: 'f1',
+    childName: 'あお',
+    color: 'blue' as const,
+    kind: 'formula' as const,
+    amountMl: 100,
+    suggestions: {},
+  };
+
+  it('時刻を変えたときだけ返す', async () => {
+    const fedAt = '2026-12-01T03:00:00.000Z';
+    const { result } = await renderHook(() => useAmountEditor([ITEM], fedAt));
+
+    expect(result.current.fedAt?.toISOString()).toBe(fedAt);
+    expect(result.current.changedFedAt()).toBeNull();
+
+    await act(() => result.current.onChangeFedAt(new Date('2026-12-01T02:30:00.000Z')));
+
+    expect(result.current.changedFedAt()).toBe('2026-12-01T02:30:00.000Z');
+  });
+
+  it('時刻を渡さなければ、時刻は扱わない(ホーム)', async () => {
+    const { result } = await renderHook(() => useAmountEditor([ITEM]));
+
+    expect(result.current.fedAt).toBeNull();
+    expect(result.current.changedFedAt()).toBeNull();
+  });
+});

@@ -27,9 +27,11 @@ const initialDraft = (item: EditorItem): Draft => ({
   touched: item.amountMl !== null,
 });
 
-export const useAmountEditor = (items: EditorItem[]) => {
+// fedAt を渡すと、時刻も直せる(履歴。ホームの記録した直後では、時刻は直さない)
+export const useAmountEditor = (items: EditorItem[], initialFedAt?: string) => {
   // 触った子の分だけを持つ。開いている間に記録が増えても(ポーリングなど)、残りは今の値から作る
   const [changed, setChanged] = useState<Record<string, Draft>>({});
+  const [fedAt, setFedAt] = useState<Date | null>(null);
   const drafts: Record<string, Draft> = Object.fromEntries(items.map((item) => [item.feedingId, changed[item.feedingId] ?? initialDraft(item)]));
   const repeat = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,6 +55,10 @@ export const useAmountEditor = (items: EditorItem[]) => {
 
   return {
     drafts,
+    fedAt: fedAt ?? (initialFedAt ? new Date(initialFedAt) : null),
+    onChangeFedAt: setFedAt,
+    // 時刻を変えたときだけ返す(変えていなければ送らない)
+    changedFedAt: (): string | null => (fedAt && fedAt.toISOString() !== initialFedAt ? fedAt.toISOString() : null),
     // 種類を変えたとき、まだ量を触っていなければ、その種類の前回の量にする
     onChangeKind: (feedingId: string, kind: FeedingKind) => {
       const item = items.find((candidate) => candidate.feedingId === feedingId)!;

@@ -1,0 +1,136 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+
+import { useHistory } from '@/components/pages/History/hooks';
+import { sessionKeys } from '@/hooks/use-session';
+import { answerConfirm } from '@/test/confirm';
+import { AO, MOMO, dashboard, feeding } from '@/test/fixtures';
+import { createWrapper, fetchMock, serve } from '@/test/helpers';
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+
+const FAMILY = { id: 'f1', name: '山田家', time_zone: 'Asia/Tokyo', members: [] };
+const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+
+const PAIR = [
+  feeding({ id: 'f1', child_id: AO.id, fed_at: at(30), operation_id: 'op1', amount_ml: 100 }),
+  feeding({ id: 'f2', child_id: MOMO.id, fed_at: at(30), operation_id: 'op1', kind: 'mixed', amount_ml: 40 }),
+];
+const OLDER = feeding({ id: 'f3', child_id: AO.id, fed_at: at(200), operation_id: 'op2', kind: 'breast' });
+
+async function renderHistory(routes: Parameters<typeof serve>[0] = {}) {
+  serve({
+    'GET /v1/dashboard': [[200, dashboard({ server_time: new Date().toISOString() })]],
+    'GET /v1/family': [[200, FAMILY]],
+    'GET /v1/feedings': [[200, { feedings: PAIR, cursor: 'next' }]],
+    'GET /v1/feedings?cursor=next': [[200, { feedings: [OLDER], cursor: null }]],
+    ...routes,
+  });
+  const { queryClient, wrapper } = createWrapper();
+  queryClient.setQueryData(sessionKeys.token, 'token');
+  const hook = await renderHook(() => useHistory(), { wrapper });
+  await waitFor(() => expect(hook.result.current.status).toBe('ready'));
+  return { ...hook, queryClient };
+}
+
+// 指定したメソッドの応答を返さないままにする(応答を待たずに一覧に出ることを確かめる)
+function holdResponses(method: string) {
+  const base = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url: string, init: RequestInit) => (init.method === method ? new Promise(() => undefined) : base(url, init)));
+}
+
+const patches = () =>
+  fetchMock.mock.calls
+    .filter(([, init]) => init.method === 'PATCH')
+    .map(([url, init]) => [url.replace(/^https?:\/\/[^/]+/, ''), JSON.parse(init.body)]);
+
+describe('useHistory', () => {
+  it('「全員」の記録を1行にまとめ、子どもの並び順で、種類・量・記録者を出す', async () => {
+    const { result } = await renderHistory();
+
+    const [row] = result.current.sections.flatMap((section) => section.data);
+    expect(row.items.map((item) => `${item.name} ${item.detail}`)).toEqual(['あお ミルク 100ml', 'もも 混合 40ml']);
+    expect(row.recorder).toBe('パパ');
+    expect(result.current.hasMore).toBe(true);
+  });
+
+  it('続きを読み込む', async () => {
+    const { result } = await renderHistory();
+
+    await act(() => result.current.onLoadMore());
+
+    await waitFor(() => expect(result.current.sections.flatMap((section) => section.data)).toHaveLength(2));
+    expect(result.current.hasMore).toBe(false);
+  });
+
+  it('開くと、子ごとの今の値と、時刻を選べる範囲(今まで)を渡す', async () => {
+    const { result } = await renderHistory();
+
+    await act(() => result.current.onOpen('op1'));
+
+    const editor = result.current.editor!;
+    expect(editor.items.map((item) => [item.childName, item.kind, item.amountMl])).toEqual([
+      ['あお', 'formula', 100],
+      ['もも', 'mixed', 40],
+    ]);
+    expect(editor.time.fedAt).toBe(PAIR[0].fed_at);
+    expect(editor.time.maximumDate.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+
+  it('保存すると、変えた記録だけを送り、時刻は同じ操作の記録すべてに送る。すぐ一覧に出す', async () => {
+    const { result } = await renderHistory();
+    holdResponses('PATCH');
+    await act(() => result.current.onOpen('op1'));
+    const fedAt = at(45);
+
+    await act(() =>
+      result.current.onSaveEditor({ f1: { kind: 'formula', amount_ml: 120 }, f2: { kind: 'mixed', amount_ml: 40 } }, fedAt),
+    );
+
+    expect(result.current.editor).toBeNull();
+    await waitFor(() => expect(result.current.sections[0].data[0].items[0].detail).toBe('ミルク 120ml'));
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    expect(patches()).toEqual(
+      expect.arrayContaining([
+        ['/v1/feedings/f1', { feeding: { amount_ml: 120, fed_at: fedAt } }],
+        ['/v1/feedings/f2', { feeding: { fed_at: fedAt } }],
+      ]),
+    );
+  });
+
+  it('何も変えていなければ、送らない', async () => {
+    const { result } = await renderHistory();
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onSaveEditor({ f1: { kind: 'formula', amount_ml: 100 }, f2: { kind: 'mixed', amount_ml: 40 } }, null));
+
+    expect(patches()).toHaveLength(0);
+  });
+
+  it('時刻が受け付けられなければ、理由を出し、取り直す', async () => {
+    const { result } = await renderHistory({
+      'PATCH /v1/feedings/f3': [[422, { error: { code: 'validation_failed', details: { fed_at: ['in_future'] } } }]],
+    });
+    await act(() => result.current.onLoadMore());
+    await waitFor(() => expect(result.current.hasMore).toBe(false));
+    await act(() => result.current.onOpen('op2'));
+
+    await act(() => result.current.onSaveEditor({ f3: { kind: 'breast', amount_ml: null } }, at(-10)));
+
+    await waitFor(() => expect(result.current.error).toMatch(/その時刻には記録できません/));
+  });
+
+  it('確認してから、操作ごと削除し、すぐ一覧から消す', async () => {
+    const alert = answerConfirm('confirm');
+    const { result } = await renderHistory();
+    holdResponses('DELETE');
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onDelete());
+
+    expect(alert).toHaveBeenCalledWith('この記録を削除しますか？', 'あおとももの記録を、まとめて削除します。', expect.anything(), expect.anything());
+    await waitFor(() => expect(result.current.sections.flatMap((section) => section.data)).toHaveLength(0));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/feedings\/operations\/op1$/), expect.objectContaining({ method: 'DELETE' })),
+    );
+  });
+});

@@ -47,9 +47,15 @@ export const api = {
     request<Child>(`/v1/children/${id}`, { method: 'PATCH', token, body: { child } }),
   deleteChild: (token: string, id: string) => request<void>(`/v1/children/${id}`, { method: 'DELETE', token }),
   getDashboard: (token: string, etag: string | null) => requestIfChanged<Dashboard>('/v1/dashboard', { token, etag }),
+  // 履歴(新しい順)。cursor は前のページの応答のまま渡す
+  getFeedings: (token: string, cursor: string | null) =>
+    request<{ feedings: Feeding[]; cursor: string | null }>(
+      cursor ? `/v1/feedings?cursor=${encodeURIComponent(cursor)}` : '/v1/feedings',
+      { token },
+    ),
   createFeeding: (token: string, feeding: NewFeeding) =>
     request<FeedingResult>('/v1/feedings', { method: 'POST', token, body: feeding }),
-  updateFeeding: (token: string, id: string, feeding: { kind?: FeedingKind; amount_ml?: number | null }) =>
+  updateFeeding: (token: string, id: string, feeding: { kind?: FeedingKind; amount_ml?: number | null; fed_at?: string }) =>
     request<Feeding>(`/v1/feedings/${id}`, { method: 'PATCH', token, body: { feeding } }),
   undoOperation: (token: string, operationId: string) =>
     request<void>(`/v1/feedings/operations/${operationId}`, { method: 'DELETE', token }),
