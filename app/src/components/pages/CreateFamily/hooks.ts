@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { CHILD_COLORS, type ChildColor } from '@/constants/theme';
 import { enterFamily, recoverJoinedFamily, requireToken } from '@/hooks/use-session';
 import { api } from '@/lib/api';
+import { MAX_CHILDREN } from '@/lib/child';
 import { errorMessage } from '@/lib/error-message';
 import { CHILD_NAME_MAX_LENGTH, FAMILY_NAME_MAX_LENGTH, normalizeName, validateName } from '@/lib/name';
 import { deviceTimeZone } from '@/lib/time-zone';
 
-export const MAX_CHILDREN = 4; // F-CHILD-3
 const INITIAL_CHILDREN = 2; // ふたご向け。1人や3〜4人にも変えられる
 
 export type ChildDraft = { key: number; name: string; color: ChildColor; error: string | null };
