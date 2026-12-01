@@ -1,4 +1,5 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { ReactNode } from 'react';
 
@@ -43,6 +44,7 @@ export function requestWith(method: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   secureStore.clear();
+  AsyncStorage.clear();
   fetchMock.mockReset();
   globalThis.fetch = fetchMock;
 });

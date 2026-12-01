@@ -3,12 +3,14 @@ import { router } from 'expo-router';
 
 import { useSettings } from '@/components/pages/Settings/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
+import { deviceSettingsKeys } from '@/hooks/use-device-settings';
 import { familyKeys } from '@/hooks/use-family';
 import { sessionKeys } from '@/hooks/use-session';
 import type { Me } from '@/lib/api';
 import { answerConfirm } from '@/test/confirm';
 import { AO, MOMO } from '@/test/fixtures';
-import { createWrapper, fetchMock, serve } from '@/test/helpers';
+import { loadDeviceSettings } from '@/lib/device-settings';
+import { createWrapper, fetchMock, secureStore, serve, TOKEN_KEY } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -39,6 +41,8 @@ async function renderSettings({ me = ME, family = FAMILY, remove = [[204]] as Pa
     'GET /v1/children': [[200, { children: [asChild(MOMO), asChild(AO)] }]],
     'DELETE /v1/family/memberships/m1': remove,
     'DELETE /v1/family/memberships/m2': remove,
+    'DELETE /v1/sessions/others': [[204]],
+    'DELETE /v1/me': [[204]],
   });
   const { queryClient, wrapper } = createWrapper();
   queryClient.setQueryData(sessionKeys.token, 'token');
@@ -131,5 +135,55 @@ describe('useSettings', () => {
     await act(() => result.current.onRemoveMember(result.current.members[1]));
 
     await waitFor(() => expect(result.current.error).toMatch(/通信できませんでした/));
+  });
+
+  it('家族が1人だけなら、端末をなくすと戻せないことを案内する', async () => {
+    const alone = await renderSettings({ family: { ...FAMILY, members: [FAMILY.members[0]] } });
+    expect(alone.result.current.alone).toBe(true);
+
+    const two = await renderSettings();
+    expect(two.result.current.alone).toBe(false);
+  });
+
+  it('「押したら量の入力を開く」は、すぐ反映し、端末に保存する', async () => {
+    const { result, queryClient } = await renderSettings();
+    expect(result.current.autoOpenEditor).toBe(false);
+
+    // 端末からの読み込みが終わる前に変えても、読み込んだ古い値で戻らない
+    await act(() => result.current.onChangeAutoOpenEditor(true));
+
+    await waitFor(() => expect(result.current.autoOpenEditor).toBe(true));
+    expect(queryClient.getQueryData(deviceSettingsKeys.all)).toEqual({ autoOpenEditor: true });
+    await waitFor(async () => expect(await loadDeviceSettings()).toEqual({ autoOpenEditor: true }));
+  });
+
+  it('確認してから、ほかの端末をログアウトし、終わったことを伝える', async () => {
+    answerConfirm('confirm');
+    const { result } = await renderSettings();
+
+    await act(() => result.current.onSignOutOthers());
+
+    await waitFor(() => expect(result.current.notice).toMatch(/ログアウトしました/));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/sessions\/others$/), expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('アカウントを削除すると、トークンを捨てて初回ガイドに戻る', async () => {
+    answerConfirm('confirm');
+    secureStore.set(TOKEN_KEY, 'token');
+    const { result, queryClient } = await renderSettings();
+
+    await act(() => result.current.onDeleteAccount());
+
+    await waitFor(() => expect(queryClient.getQueryData(sessionKeys.token)).toBeNull());
+    expect(secureStore.has(TOKEN_KEY)).toBe(false);
+  });
+
+  it('最後の1人がアカウントを削除するときは、子どもと記録も消えると伝える', async () => {
+    const alert = answerConfirm('cancel');
+    const { result } = await renderSettings({ family: { ...FAMILY, members: [FAMILY.members[0]] } });
+
+    await act(() => result.current.onDeleteAccount());
+
+    expect(alert).toHaveBeenCalledWith('アカウントを削除しますか？', expect.stringContaining('子どもと記録もすべて消えます'), expect.anything(), expect.anything());
   });
 });

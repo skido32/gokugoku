@@ -36,3 +36,9 @@ export function clockLabel(time: string, now: number): string {
 export function msUntilNextMinute(now: number): number {
   return MINUTE - (now % MINUTE);
 }
+
+// 「12月2日 14:30」(端末の時刻で)。引き継ぎコードの期限など、日付と時刻の両方が要るとき
+export function dateTimeLabel(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+}

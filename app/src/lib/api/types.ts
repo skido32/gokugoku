@@ -25,6 +25,8 @@ export type NewFamily = {
 
 export type Invitation = { code: string; expires_at: string };
 
+export type TransferCode = { code: string; expires_at: string }; // 24時間有効、1回だけ(F-AUTH-3)
+
 export type InvitationPreview = {
   family: { name: string; members_count: number };
   invited_by: { name: string | null } | null; // 招待した人が退会していれば null
