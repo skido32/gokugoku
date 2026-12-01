@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useHistory } from '@/components/pages/History/hooks';
 import { sessionKeys } from '@/hooks/use-session';
 import { answerConfirm } from '@/test/confirm';
-import { AO, MOMO, dashboard, feeding } from '@/test/fixtures';
+import { AO, MOMO, dashboard, feeding, feedingResult } from '@/test/fixtures';
 import { createWrapper, fetchMock, serve } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
@@ -132,5 +132,30 @@ describe('useHistory', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/feedings\/operations\/op1$/), expect.objectContaining({ method: 'DELETE' })),
     );
+  });
+
+  it('後追いの記録が届いたら、一覧に足し、続けて直せるよう入力を開く', async () => {
+    const { result } = await renderHistory();
+    await act(() => result.current.onAdd());
+    expect(result.current.add?.childOptions.map((option) => option.name)).toEqual(['あお', 'もも']);
+    holdResponses('GET');
+
+    const late = feeding({ id: 'f9', child_id: MOMO.id, fed_at: at(10), operation_id: 'op9' });
+    await act(() => result.current.onCreated(feedingResult('op9', [late])));
+
+    expect(result.current.add).toBeNull();
+    await waitFor(() => expect(result.current.sections[0].data[0].key).toBe('op9'));
+    expect(result.current.editor?.items.map((item) => item.childName)).toEqual(['もも']);
+  });
+
+  it('近い時刻に他の人の記録があれば、知らせる', async () => {
+    const { result } = await renderHistory();
+    holdResponses('GET');
+    const late = feeding({ id: 'f9', child_id: MOMO.id, fed_at: at(10), operation_id: 'op9' });
+    const warning = { code: 'possibly_duplicate' as const, child_id: MOMO.id, by: { name: 'パパ' }, seconds_ago: 120 };
+
+    await act(() => result.current.onCreated(feedingResult('op9', [late], [warning])));
+
+    expect(result.current.error).toBe('もも: パパが2分前に記録済みです');
   });
 });
