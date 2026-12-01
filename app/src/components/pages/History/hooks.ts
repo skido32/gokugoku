@@ -1,0 +1,222 @@
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+
+import type { EditorItem } from '@/components/AmountEditor';
+import { dashboardKeys, useDashboard } from '@/hooks/use-dashboard';
+import { useFamily } from '@/hooks/use-family';
+import { useNow } from '@/hooks/use-now';
+import { requireToken } from '@/hooks/use-session';
+import { api, isApiError, type DashboardChild, type Feeding } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
+import { errorMessage } from '@/lib/error-message';
+import { hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
+import { dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
+import type { FeedingEdit } from '@/lib/home-view';
+import { deviceTimeZone } from '@/lib/time-zone';
+
+export const historyKeys = { all: ['feedings', 'history'] as const };
+
+type Page = { feedings: Feeding[]; cursor: string | null };
+type HistoryData = InfiniteData<Page, string | null>;
+
+export type HistoryRowView = {
+  key: string; // operation_id
+  time: string;
+  items: { childId: string; name: string; color: DashboardChild['color']; detail: string }[];
+  recorder: string;
+};
+
+export type HistorySectionView = { key: string; title: string; data: HistoryRowView[] };
+
+const detail = (feeding: Feeding) =>
+  hasAmount(feeding.kind) && feeding.amount_ml !== null ? `${KIND_LABELS[feeding.kind]} ${feeding.amount_ml}ml` : KIND_LABELS[feeding.kind];
+
+// 読み込んだページの中の記録を書き換える(保存・削除を、応答を待たずに出す)。
+// 取得中の一覧は止める(遅れて届いた古い一覧で、書き換えが戻らないように)
+async function patchFeedings(queryClient: QueryClient, update: (feeding: Feeding) => Feeding | null) {
+  await queryClient.cancelQueries({ queryKey: historyKeys.all });
+  queryClient.setQueryData<HistoryData>(historyKeys.all, (data) =>
+    data && {
+      ...data,
+      pages: data.pages.map((page) => ({
+        ...page,
+        feedings: page.feedings.flatMap((feeding) => update(feeding) ?? []),
+      })),
+    },
+  );
+}
+
+function saveError(error: unknown): string {
+  if (isApiError(error, 'validation_failed') && error.details.fed_at) {
+    return `その時刻には記録できません。未来や、${RETENTION_DAYS}日より前は選べません。`;
+  }
+  if (isApiError(error, 'not_found')) return 'この記録は、家族の誰かが削除しました。';
+  return errorMessage(error);
+}
+
+// 履歴(ui-brief.md 5.3, F-VIEW-3, F-VIEW-4, F-FEED-8)。日付ごとの一覧と、1回ごとの修正・削除
+export const useHistory = () => {
+  const queryClient = useQueryClient();
+  const focused = useIsFocused();
+  const dashboard = useDashboard(false); // 子どもの名前・色と、量の候補、時計のずれ
+  const family = useFamily(); // 日付の区切り(家族のタイムゾーン)
+  const timeZone = family.data?.time_zone ?? deviceTimeZone();
+  const offset = dashboard.data?.offset ?? 0;
+  const [editing, setEditing] = useState<{ operationId: string; session: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const query = useInfiniteQuery({
+    queryKey: historyKeys.all,
+    queryFn: ({ pageParam }) => api.getFeedings(requireToken(queryClient), pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.cursor ?? undefined,
+  });
+
+  // 他のタブから戻ったら取り直す(パートナーの記録や、ホームで直した内容を出す)。開いた直後は取得中なので除く
+  const { refetch } = query;
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    if (focused && !wasFocused.current) refetch();
+    wasFocused.current = focused;
+  }, [focused, refetch]);
+
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    ]);
+
+  const save = useMutation({
+    mutationFn: (changes: { id: string; body: Parameters<typeof api.updateFeeding>[2] }[]) => {
+      const token = requireToken(queryClient);
+      return Promise.all(changes.map(({ id, body }) => api.updateFeeding(token, id, body)));
+    },
+    onError: (failure) => setError(saveError(failure)),
+    onSettled: refresh,
+  });
+
+  const remove = useMutation({
+    mutationFn: (operationId: string) => api.undoOperation(requireToken(queryClient), operationId),
+    onError: (failure) => setError(errorMessage(failure)),
+    onSettled: refresh,
+  });
+
+  const feedings = query.data?.pages.flatMap((page) => page.feedings) ?? [];
+  const children = dashboard.data?.dashboard.children ?? [];
+  const childById = new Map(children.map((child) => [child.id, child]));
+  // 開いたときの「いま」を、時刻を選べる上限にする
+  const now = new Date(useNow(offset, editing?.session));
+  const sections = groupHistory(feedings, timeZone);
+
+  const status: 'loading' | 'error' | 'ready' =
+    query.data && dashboard.data ? 'ready' : query.isError || dashboard.isError ? 'error' : 'loading';
+
+  const editingFeedings = editing ? feedings.filter((feeding) => feeding.operation_id === editing.operationId) : [];
+
+  const onSaveEditor = async (edits: Record<string, FeedingEdit>, fedAt: string | null) => {
+    setEditing(null);
+    setError(null);
+    // 変えた記録だけを送る。時刻は、同じ操作(「全員」)の記録すべてに同じ時刻を送る(design.md 3.3)
+    const changes = editingFeedings.flatMap((feeding) => {
+      const edit = edits[feeding.id];
+      const body: Parameters<typeof api.updateFeeding>[2] = {};
+      if (edit && edit.kind !== feeding.kind) body.kind = edit.kind;
+      if (edit && edit.amount_ml !== undefined && edit.amount_ml !== feeding.amount_ml) body.amount_ml = edit.amount_ml;
+      if (fedAt) body.fed_at = fedAt;
+      return Object.keys(body).length > 0 ? [{ id: feeding.id, body }] : [];
+    });
+    if (changes.length === 0) return;
+    const byId = new Map(changes.map((change) => [change.id, change.body]));
+    await patchFeedings(queryClient, (feeding) => {
+      const body = byId.get(feeding.id);
+      if (!body) return feeding;
+      const kind = body.kind ?? feeding.kind;
+      return {
+        ...feeding,
+        kind,
+        amount_ml: kind === 'breast' ? null : body.amount_ml !== undefined ? body.amount_ml : feeding.amount_ml,
+        fed_at: body.fed_at ?? feeding.fed_at,
+      };
+    });
+    save.mutate(changes);
+  };
+
+  const onDelete = async () => {
+    if (!editing) return;
+    const { operationId } = editing;
+    const names = editingFeedings.map((feeding) => childById.get(feeding.child_id)?.name).filter(Boolean);
+    const ok = await confirm({
+      title: 'この記録を削除しますか？',
+      message: names.length > 1 ? `${names.join('と')}の記録を、まとめて削除します。` : undefined,
+      confirmLabel: '削除する',
+      destructive: true,
+    });
+    if (!ok) return;
+    setEditing(null);
+    setError(null);
+    await patchFeedings(queryClient, (feeding) => (feeding.operation_id === operationId ? null : feeding));
+    remove.mutate(operationId);
+  };
+
+  return {
+    status,
+    onRetry: () => Promise.all([query.refetch(), dashboard.refetch()]),
+    sections: sections.map<HistorySectionView>((section) => ({
+      key: section.key,
+      title: dayLabel(section.key, now, timeZone),
+      data: section.rows.map((row) => ({
+        key: row.operationId,
+        time: timeLabel(row.fedAt, timeZone),
+        items: row.feedings
+          .map((feeding) => ({ feeding, child: childById.get(feeding.child_id) }))
+          .filter((pair): pair is { feeding: Feeding; child: DashboardChild } => pair.child !== undefined)
+          .sort((a, b) => a.child.position - b.child.position)
+          .map(({ feeding, child }) => ({ childId: child.id, name: child.name, color: child.color, detail: detail(feeding) })),
+        recorder: recorderLabel(row.feedings[0].recorded_by),
+      })),
+    })),
+    refreshing: query.isRefetching && !query.isFetchingNextPage,
+    onRefresh: () => refresh(),
+    loadingMore: query.isFetchingNextPage,
+    hasMore: query.hasNextPage,
+    onLoadMore: () => {
+      if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
+    },
+    error,
+    onDismissError: () => setError(null),
+    onOpen: (operationId: string) => setEditing({ operationId, session: Date.now() }),
+    editor: editorView(),
+    onCloseEditor: () => setEditing(null),
+    onSaveEditor,
+    onDelete,
+  };
+
+  function editorView() {
+    if (!editing) return null;
+    const items = editingFeedings
+      .map((feeding) => ({ feeding, child: childById.get(feeding.child_id) }))
+      .filter((pair): pair is { feeding: Feeding; child: DashboardChild } => pair.child !== undefined)
+      .sort((a, b) => a.child.position - b.child.position)
+      .map<EditorItem>(({ feeding, child }) => ({
+        feedingId: feeding.id,
+        childName: child.name,
+        color: child.color,
+        kind: feeding.kind,
+        amountMl: feeding.amount_ml,
+        suggestions: child.amount_suggestions,
+      }));
+    if (items.length === 0) return null;
+    return {
+      key: `${editing.operationId}:${editing.session}`,
+      title: items.length > 1 ? `${timeLabel(editingFeedings[0].fed_at, timeZone)}の記録を直す` : `${items[0].childName}の記録を直す`,
+      items,
+      time: {
+        fedAt: editingFeedings[0].fed_at,
+        // 保持期間の端は、送る間に過ぎないよう少し内側にする
+        minimumDate: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
+        maximumDate: now,
+      },
+    };
+  }
+};

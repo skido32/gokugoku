@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { DateTimeField } from '@/components/DateTimeField';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AMOUNT_MAX, AMOUNT_MIN, frequentChoices } from '@/lib/amount';
@@ -23,11 +24,13 @@ type Props = {
   onStopRepeat: () => void;
   onChangeText: (feedingId: string, text: string) => void;
   onChoose: (feedingId: string, amount: number) => void;
+  time: { value: Date; minimumDate: Date; maximumDate: Date; onChange: (value: Date) => void } | null;
   onSave: () => void;
+  onDelete?: () => void;
   onClose: () => void;
 };
 
-export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, onSave, onClose, ...handlers }) => {
+export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, onSave, onDelete, onClose, ...handlers }) => {
   const { colors } = useTheme();
 
   return (
@@ -42,9 +45,23 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, onSave,
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {time ? (
+            <DateTimeField
+              label="時刻"
+              value={time.value}
+              minimumDate={time.minimumDate}
+              maximumDate={time.maximumDate}
+              onChange={time.onChange}
+            />
+          ) : null}
           {items.map((item) => (
             <ChildSection key={item.feedingId} item={item} draft={drafts[item.feedingId]} showName={items.length > 1} {...handlers} />
           ))}
+          {onDelete ? (
+            <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.6 }]}>
+              <Text style={[styles.deleteLabel, { color: colors.accent }]}>この記録を削除する</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
         <View style={styles.footer}>
           <Button label="保存する" onPress={onSave} />
@@ -54,7 +71,7 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, onSave,
   );
 };
 
-type SectionProps = Omit<Props, 'title' | 'items' | 'drafts' | 'onSave' | 'onClose'> & {
+type SectionProps = Omit<Props, 'title' | 'items' | 'drafts' | 'time' | 'onSave' | 'onDelete' | 'onClose'> & {
   item: EditorItem;
   draft: Draft;
   showName: boolean;
@@ -180,6 +197,8 @@ const styles = StyleSheet.create({
   closeLabel: { fontSize: 16, fontWeight: '700' },
   content: { padding: sizes.gutter + 4, gap: 28 },
   footer: { paddingHorizontal: sizes.gutter + 4, paddingTop: 8, paddingBottom: 8 },
+  delete: { minHeight: sizes.button, alignItems: 'center', justifyContent: 'center' },
+  deleteLabel: { fontSize: 16, fontWeight: '700' },
   section: { gap: 12 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: 7 },
