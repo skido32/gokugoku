@@ -1,6 +1,8 @@
 import { request, requestIfChanged } from './client';
 import type {
   Account,
+  Child,
+  ChildChanges,
   Dashboard,
   Family,
   Feeding,
@@ -30,6 +32,16 @@ export const api = {
     request<InvitationPreview>('/v1/invitations/preview', { method: 'POST', token, body: { code } }),
   acceptInvitation: (token: string, code: string) =>
     request<Family>('/v1/invitations/accept', { method: 'POST', token, body: { code } }),
+  getFamily: (token: string) => request<Family>('/v1/family', { token }),
+  // 自分の所属を消すと退出、他の人の所属を消すと外す(オーナーだけ。F-FAM-6)
+  removeMembership: (token: string, membershipId: string) =>
+    request<void>(`/v1/family/memberships/${membershipId}`, { method: 'DELETE', token }),
+  getChildren: (token: string) => request<{ children: Child[] }>('/v1/children', { token }),
+  createChild: (token: string, child: ChildChanges & { name: string }) =>
+    request<Child>('/v1/children', { method: 'POST', token, body: { child } }),
+  updateChild: (token: string, id: string, child: ChildChanges) =>
+    request<Child>(`/v1/children/${id}`, { method: 'PATCH', token, body: { child } }),
+  deleteChild: (token: string, id: string) => request<void>(`/v1/children/${id}`, { method: 'DELETE', token }),
   getDashboard: (token: string, etag: string | null) => requestIfChanged<Dashboard>('/v1/dashboard', { token, etag }),
   createFeeding: (token: string, feeding: NewFeeding) =>
     request<FeedingResult>('/v1/feedings', { method: 'POST', token, body: feeding }),
