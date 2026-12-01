@@ -8,9 +8,14 @@
     "scheme": "gokugoku",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.skido32.gokugoku",
+      "icon": "./assets/expo.icon",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.skido32.gokugoku",
       "adaptiveIcon": {
         "backgroundColor": "#FBF5EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
