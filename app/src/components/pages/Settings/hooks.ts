@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 
 import type { ChildColor } from '@/constants/theme';
 import { dashboardKeys } from '@/hooks/use-dashboard';
+import { useDeviceSettings } from '@/hooks/use-device-settings';
 import { familyKeys, useChildren, useFamily } from '@/hooks/use-family';
-import { requireToken, sessionKeys, useSession } from '@/hooks/use-session';
+import { requireToken, sessionKeys, signOut, useSession } from '@/hooks/use-session';
 import { api, type Me } from '@/lib/api';
 import { MAX_CHILDREN } from '@/lib/child';
 import { confirm } from '@/lib/confirm';
@@ -23,7 +25,7 @@ export type MemberRowView = {
 
 const memberName = (name: string | null) => name ?? '名前なし';
 
-// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待
+// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待、この端末、アカウント
 export const useSettings = () => {
   const queryClient = useQueryClient();
   const { me } = useSession();
@@ -32,6 +34,8 @@ export const useSettings = () => {
   const myId = me?.user.id;
   const iAmOwner = me?.family?.role === 'owner';
   const memberCount = family.data?.members.length ?? 0;
+  const { settings, update } = useDeviceSettings();
+  const [notice, setNotice] = useState<string | null>(null);
 
   const remove = useMutation({
     mutationFn: (membershipId: string) => api.removeMembership(requireToken(queryClient), membershipId),
@@ -68,6 +72,43 @@ export const useSettings = () => {
     });
   };
 
+  const signOutOthers = useMutation({
+    mutationFn: () => api.signOutOthers(requireToken(queryClient)),
+    onSuccess: () => setNotice('ほかの端末を、ログアウトしました。'),
+  });
+
+  const onSignOutOthers = async () => {
+    setNotice(null);
+    const ok = await confirm({
+      title: 'ほかの端末を、ログアウトしますか？',
+      message: 'この端末は、そのまま使えます。なくした端末や、手放した端末で使えなくするときに使います。',
+      confirmLabel: 'ログアウトする',
+      destructive: true,
+    });
+    if (ok) signOutOthers.mutate();
+  };
+
+  const deleteAccount = useMutation({
+    mutationFn: () => api.deleteAccount(requireToken(queryClient)),
+    // トークンを捨てると、ルートのガードが初回ガイドに戻す
+    onSuccess: () => signOut(queryClient),
+  });
+
+  const onDeleteAccount = async () => {
+    const last = memberCount <= 1;
+    const ok = await confirm({
+      title: 'アカウントを削除しますか？',
+      message: last
+        ? '家族はあなただけのため、子どもと記録もすべて消えます。元に戻せません。'
+        : 'あなたが記録した授乳は家族に残り、「退会したユーザー」と表示されます。元に戻せません。',
+      confirmLabel: '削除する',
+      destructive: true,
+    });
+    if (ok) deleteAccount.mutate();
+  };
+
+  const accountFailure = signOutOthers.error ?? deleteAccount.error;
+
   const status: 'loading' | 'error' | 'ready' =
     family.data && children.data ? 'ready' : family.isError || children.isError ? 'error' : 'loading';
 
@@ -97,7 +138,20 @@ export const useSettings = () => {
     onInvite: () => router.push('/settings/invite'),
     onRemoveMember,
     onLeave,
+    // 端末をなくすと、戻せない(F-AUTH-4)。招待か、引き継ぎコードを勧める
+    alone: memberCount === 1,
     removing: remove.isPending,
+    autoOpenEditor: settings.autoOpenEditor,
+    onChangeAutoOpenEditor: (value: boolean) => update({ autoOpenEditor: value }),
+    myName: me?.user.name ?? '',
+    onEditName: () => router.push('/settings/name'),
+    onTransfer: () => router.push('/settings/transfer'),
+    onSignOutOthers,
+    signingOutOthers: signOutOthers.isPending,
+    onDeleteAccount,
+    deletingAccount: deleteAccount.isPending,
+    notice,
     error: remove.error ? errorMessage(remove.error) : null,
+    accountError: accountFailure ? errorMessage(accountFailure) : null,
   };
 };

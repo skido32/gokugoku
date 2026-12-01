@@ -5,6 +5,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
+import { useDeviceSettings } from '@/hooks/use-device-settings';
 import { POLL_INTERVAL, useDashboard } from '@/hooks/use-dashboard';
 import { useFeed } from '@/hooks/use-feed';
 import { useIdle } from '@/hooks/use-idle';
@@ -70,6 +71,7 @@ export const useHome = () => {
   // 量・種類の入力を開いている操作。開くたびに番号を変え、入力を作り直す
   const [editing, setEditing] = useState<{ clientRequestId: string; session: number } | null>(null);
   const now = useNow(offset, `${polling}:${overlay.feeds.length}`);
+  const { settings } = useDeviceSettings();
 
   // 操作に戻った・前面に戻ったら、すぐに取り直す(止めていた間の変化を出す)
   const { refetch, dataUpdatedAt } = query;
@@ -118,6 +120,12 @@ export const useHome = () => {
     result.then((value) => {
       if (value && value.warnings.length > 0) {
         setRecorded((current) => (current?.clientRequestId === clientRequestId ? { clientRequestId, warnings: value.warnings } : current));
+        return; // 重複の知らせを読めるよう、量の入力は自動では開かない
+      }
+      // 端末の設定で、記録が届いたら量の入力を開く(F-FEED-12)。
+      // 他の入力を開いていれば、そちらを優先する。帯は残し、閉じた後も取り消せるようにする
+      if (value && settings.autoOpenEditor) {
+        setEditing((current) => current ?? { clientRequestId, session: Date.now() });
       }
     });
   };

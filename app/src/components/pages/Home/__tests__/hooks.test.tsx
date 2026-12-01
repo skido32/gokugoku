@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useHome } from '@/components/pages/Home/hooks';
 import { sessionKeys } from '@/hooks/use-session';
+import { saveDeviceSettings } from '@/lib/device-settings';
 import { AO, MOMO, child, dashboard, feeding, feedingResult } from '@/test/fixtures';
 import { createWrapper, fetchMock, serve } from '@/test/helpers';
 
@@ -111,6 +112,42 @@ describe('useHome', () => {
     expect(ready(result.current).recordedBar).toBeNull();
     expect(ready(result.current).rows).toEqual([]);
     expect(ready(result.current).childViews[0].elapsed).toBeNull();
+  });
+
+  describe('「押したら量の入力を開く」(F-FEED-12)', () => {
+    const created = () => feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
+
+    it('オンなら、記録が届いたら量の入力を開く。帯は残し、取り消せる', async () => {
+      await saveDeviceSettings({ autoOpenEditor: true });
+      const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created()])]] });
+
+      await act(async () => ready(result.current).onFeed(AO.id));
+
+      await waitFor(() => expect(ready(result.current).editor?.title).toBe('あおの量と種類'));
+      expect(ready(result.current).recordedBar).not.toBeNull();
+    });
+
+    it('オフ(既定)なら、開かない', async () => {
+      const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created()])]] });
+
+      await act(async () => ready(result.current).onFeed(AO.id));
+      await waitFor(() => expect(ready(result.current).recordedBar?.canEdit).toBe(true));
+
+      expect(ready(result.current).editor).toBeNull();
+    });
+
+    it('重複の知らせがあれば、読めるよう開かない', async () => {
+      await saveDeviceSettings({ autoOpenEditor: true });
+      const warning = { code: 'possibly_duplicate' as const, child_id: AO.id, by: { name: 'パパ' }, seconds_ago: 30 };
+      const { result } = await renderHome(dashboard(), {
+        'POST /v1/feedings': [[201, feedingResult('op1', [created()], [warning])]],
+      });
+
+      await act(async () => ready(result.current).onFeed(AO.id));
+      await waitFor(() => expect(ready(result.current).recordedBar?.warnings).toHaveLength(1));
+
+      expect(ready(result.current).editor).toBeNull();
+    });
   });
 
   it('「直す」で、全員分の量と種類を1画面で直せる', async () => {
