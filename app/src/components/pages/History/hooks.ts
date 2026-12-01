@@ -7,10 +7,10 @@ import { dashboardKeys, useDashboard } from '@/hooks/use-dashboard';
 import { useFamily } from '@/hooks/use-family';
 import { useNow } from '@/hooks/use-now';
 import { requireToken } from '@/hooks/use-session';
-import { api, isApiError, type DashboardChild, type Feeding } from '@/lib/api';
+import { api, isApiError, type DashboardChild, type Feeding, type FeedingResult } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
-import { hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
+import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
 import { dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
 import type { FeedingEdit } from '@/lib/home-view';
 import { deviceTimeZone } from '@/lib/time-zone';
@@ -65,6 +65,7 @@ export const useHistory = () => {
   const offset = dashboard.data?.offset ?? 0;
   const [editing, setEditing] = useState<{ operationId: string; session: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState<number | null>(null); // 「記録を追加」を開いた時刻(開くたびに作り直す)
 
   const query = useInfiniteQuery({
     queryKey: historyKeys.all,
@@ -106,7 +107,7 @@ export const useHistory = () => {
   const children = dashboard.data?.dashboard.children ?? [];
   const childById = new Map(children.map((child) => [child.id, child]));
   // 開いたときの「いま」を、時刻を選べる上限にする
-  const now = new Date(useNow(offset, editing?.session));
+  const now = new Date(useNow(offset, `${editing?.session}:${adding}`));
   const sections = groupHistory(feedings, timeZone);
 
   const status: 'loading' | 'error' | 'ready' =
@@ -159,6 +160,30 @@ export const useHistory = () => {
     remove.mutate(operationId);
   };
 
+  // 後追いの記録が届いた。一覧に足し、続けて種類・量・時刻を直せるよう、入力を開く
+  const onCreated = async (result: FeedingResult) => {
+    setAdding(null);
+    await queryClient.cancelQueries({ queryKey: historyKeys.all });
+    queryClient.setQueryData<HistoryData>(historyKeys.all, (data) => {
+      if (!data) return data;
+      const created = new Set(result.feedings.map((feeding) => feeding.id));
+      const [first, ...rest] = data.pages;
+      const feedings = [...result.feedings, ...first.feedings.filter((feeding) => !created.has(feeding.id))].sort(
+        (a, b) => b.fed_at.localeCompare(a.fed_at) || b.id.localeCompare(a.id),
+      );
+      return { ...data, pages: [{ ...first, feedings }, ...rest] };
+    });
+    setError(
+      result.warnings.length > 0
+        ? result.warnings
+            .map((warning) => `${childById.get(warning.child_id)?.name ?? ''}: ${duplicateMessage(warning.by.name, warning.seconds_ago)}`)
+            .join('\n')
+        : null,
+    );
+    setEditing({ operationId: result.operation_id, session: Date.now() });
+    refresh();
+  };
+
   return {
     status,
     onRetry: () => Promise.all([query.refetch(), dashboard.refetch()]),
@@ -186,6 +211,19 @@ export const useHistory = () => {
     error,
     onDismissError: () => setError(null),
     onOpen: (operationId: string) => setEditing({ operationId, session: Date.now() }),
+    onAdd: () => setAdding(Date.now()),
+    add:
+      adding === null
+        ? null
+        : {
+            key: String(adding),
+            childOptions: [...children]
+              .sort((a, b) => a.position - b.position)
+              .map((child) => ({ id: child.id, name: child.name, color: child.color })),
+            now,
+          },
+    onCreated,
+    onCloseAdd: () => setAdding(null),
     editor: editorView(),
     onCloseEditor: () => setEditing(null),
     onSaveEditor,

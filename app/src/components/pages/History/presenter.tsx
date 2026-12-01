@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
-import { fonts } from '@/constants/theme';
+import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { RETENTION_DAYS } from '@/lib/history';
 
@@ -18,6 +18,7 @@ type Props = {
   error: string | null;
   onDismissError: () => void;
   onOpen: (operationId: string) => void;
+  onAdd: () => void;
 };
 
 export const HistoryPresenter: FC<Props> = ({
@@ -30,6 +31,7 @@ export const HistoryPresenter: FC<Props> = ({
   error,
   onDismissError,
   onOpen,
+  onAdd,
 }) => {
   const { colors } = useTheme();
 
@@ -42,6 +44,13 @@ export const HistoryPresenter: FC<Props> = ({
           </Text>
         </Pressable>
       ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="時刻を指定して記録します"
+        onPress={onAdd}
+        style={({ pressed }) => [styles.add, { borderColor: colors.accent, backgroundColor: colors.surface }, pressed && { opacity: 0.7 }]}>
+        <Text style={[styles.addLabel, { color: colors.accent }]}>＋ 記録を追加</Text>
+      </Pressable>
       <SectionList
         sections={sections}
         keyExtractor={(row) => row.key}
@@ -121,4 +130,6 @@ const styles = StyleSheet.create({
   footer: { marginVertical: 16 },
   end: { fontSize: 12, textAlign: 'center', marginVertical: 16 },
   loading: { marginTop: 48 },
+  add: { minHeight: sizes.minTouch + 4, borderRadius: sizes.radius.input, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  addLabel: { fontSize: 16, fontWeight: '700' },
 });
