@@ -25,7 +25,7 @@ type Ready = Extract<ReturnType<typeof useHome>, { status: 'ready' }>;
 const ready = (value: ReturnType<typeof useHome>) => value as Ready;
 
 describe('useHome', () => {
-  it('子どもごとに、前回からの経過時間を出す。記録がなければ「記録なし」', async () => {
+  it('家族名と、子どもごとの前回からの経過時間を出す。記録がなければ「記録なし」', async () => {
     const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000).toISOString();
     const board = dashboard({
       server_time: new Date().toISOString(),
@@ -36,6 +36,7 @@ describe('useHome', () => {
     const [ao, momo] = ready(result.current).childViews;
     expect(ao).toMatchObject({ name: 'あお', elapsed: '2時間10分前', lastDetail: 'ミルク 120ml' });
     expect(momo).toMatchObject({ name: 'もも', elapsed: null });
+    expect(ready(result.current).familyName).toBe('山田家');
     expect(ready(result.current).rows[0]).toMatchObject({ recorder: 'パパ', items: [{ name: 'あお', detail: 'ミルク 120ml' }] });
   });
 

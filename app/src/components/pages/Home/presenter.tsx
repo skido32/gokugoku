@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { AmountEditor, type EditorItem } from '@/components/AmountEditor';
 import { FeedButton } from '@/components/FeedButton';
+import { HeaderWave } from '@/components/HeaderWave';
 import { MascotMark } from '@/components/MascotMark';
 import { Screen } from '@/components/Screen';
 import { sizes } from '@/constants/theme';
@@ -16,6 +17,7 @@ import { RecentList } from './RecentList';
 import { RecordedBar } from './RecordedBar';
 
 type Props = {
+  familyName: string;
   layout: Layout;
   childViews: ChildView[];
   allButton: { label: string; cooling: boolean } | null;
@@ -38,6 +40,7 @@ type Props = {
 // 上から、経過時間 → 直近の記録 → 授乳ボタン。ボタンは親指の届く下に置く(ui-brief.md 5.1)。
 // 3〜4人のときは、子ごとの行(経過時間と、右に授乳ボタン)を下にまとめる
 export const HomePresenter: FC<Props> = ({
+  familyName,
   layout,
   childViews,
   allButton,
@@ -72,7 +75,7 @@ export const HomePresenter: FC<Props> = ({
   );
 
   return (
-    <Screen title="ゴクゴク" titleIcon={<MascotMark />}>
+    <Screen title="ゴクゴク" subtitle={familyName} titleIcon={<MascotMark />} background={<HeaderWave />}>
       <View style={styles.root} onTouchStart={onTouch}>
         <ScrollView contentContainerStyle={styles.scroll}>
           {layout !== 'many' && (
@@ -131,7 +134,7 @@ export const HomePresenter: FC<Props> = ({
 export const HomeLoading: FC = () => {
   const { colors } = useTheme();
   return (
-    <Screen title="ゴクゴク" titleIcon={<MascotMark />}>
+    <Screen title="ゴクゴク" titleIcon={<MascotMark />} background={<HeaderWave />}>
       <ActivityIndicator color={colors.accent} style={styles.loading} />
     </Screen>
   );
