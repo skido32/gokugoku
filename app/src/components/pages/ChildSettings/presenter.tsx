@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { BackButton } from '@/components/BackButton';
 import { Button } from '@/components/Button';
+import { DateTimeField } from '@/components/DateTimeField';
 import { FormScreen } from '@/components/FormScreen';
 import { TextField } from '@/components/TextField';
 import { CHILD_COLORS, fonts, sizes, type ChildColor } from '@/constants/theme';
@@ -33,6 +34,9 @@ type Props = {
   position: number;
   positionCount: number;
   onChangePosition: (position: number) => void;
+  birthday: Date | null;
+  birthdayRange: { minimumDate: Date; maximumDate: Date };
+  onChangeBirthday: (date: Date | null) => void;
   canSave: boolean;
   saving: boolean;
   onSave: () => void;
@@ -57,6 +61,9 @@ export const ChildSettingsPresenter: FC<Props> = ({
   position,
   positionCount,
   onChangePosition,
+  birthday,
+  birthdayRange,
+  onChangeBirthday,
   canSave,
   saving,
   onSave,
@@ -163,6 +170,25 @@ export const ChildSettingsPresenter: FC<Props> = ({
           </Field>
         ) : null}
 
+        {birthday ? (
+          <View style={styles.birthday}>
+            <DateTimeField label="生年月日(任意)" mode="date" value={birthday} {...birthdayRange} onChange={onChangeBirthday} />
+            <Pressable accessibilityRole="button" accessibilityLabel="生年月日を消す" onPress={() => onChangeBirthday(null)} style={styles.clear}>
+              <Text style={[styles.clearLabel, { color: colors.textMuted }]}>消す</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Field label="生年月日(任意)">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="生年月日を入れる"
+              onPress={() => onChangeBirthday(birthdayRange.maximumDate)}
+              style={[styles.addBirthday, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.addBirthdayLabel, { color: colors.accent }]}>入れる</Text>
+            </Pressable>
+          </Field>
+        )}
+
         {error ? (
           <Text style={[styles.error, { color: colors.accent }]} accessibilityLiveRegion="polite">
             {error}
@@ -219,6 +245,11 @@ const Check: FC<{ color: string }> = ({ color }) => (
 const SWATCH = 40;
 
 const styles = StyleSheet.create({
+  birthday: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  clear: { minHeight: sizes.minTouch, justifyContent: 'center', paddingHorizontal: 8 },
+  clearLabel: { fontSize: 14, fontWeight: '700' },
+  addBirthday: { alignSelf: 'flex-start', minHeight: sizes.minTouch, justifyContent: 'center', paddingHorizontal: 20, borderRadius: sizes.radius.input, borderWidth: 2 },
+  addBirthdayLabel: { fontSize: 16, fontWeight: '700' },
   header: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { flex: 1, fontFamily: fonts.roundedBold, fontSize: 20 },
   fields: { gap: 24, paddingTop: 8, paddingBottom: 24 },
