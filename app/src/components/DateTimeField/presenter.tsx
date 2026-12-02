@@ -10,12 +10,13 @@ export type DateTimeFieldProps = {
   value: Date;
   minimumDate: Date;
   maximumDate: Date;
+  mode?: 'datetime' | 'date'; // date は日付だけ(生年月日)
   onChange: (value: Date) => void;
 };
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-export const DateTimeFieldPresenter: FC<DateTimeFieldProps> = ({ label, value, minimumDate, maximumDate, onChange }) => {
+export const DateTimeFieldPresenter: FC<DateTimeFieldProps> = ({ label, value, minimumDate, maximumDate, mode = 'datetime', onChange }) => {
   const { colors, scheme } = useTheme();
 
   return (
@@ -26,7 +27,7 @@ export const DateTimeFieldPresenter: FC<DateTimeFieldProps> = ({ label, value, m
           <DateTimePicker
             accessibilityLabel={label}
             value={value}
-            mode="datetime"
+            mode={mode}
             display="compact"
             locale="ja-JP"
             themeVariant={scheme}
@@ -39,14 +40,14 @@ export const DateTimeFieldPresenter: FC<DateTimeFieldProps> = ({ label, value, m
       ) : (
         // Android は、日付と時刻を別のダイアログで選ぶ
         <View style={styles.android}>
-          {(['date', 'time'] as const).map((mode) => (
+          {(mode === 'date' ? (['date'] as const) : (['date', 'time'] as const)).map((part) => (
             <Pressable
-              key={mode}
+              key={part}
               accessibilityRole="button"
               onPress={() =>
                 DateTimePickerAndroid.open({
                   value,
-                  mode,
+                  mode: part,
                   is24Hour: true,
                   minimumDate,
                   maximumDate,
@@ -55,8 +56,10 @@ export const DateTimeFieldPresenter: FC<DateTimeFieldProps> = ({ label, value, m
               }
               style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Text style={[styles.chipLabel, { color: colors.text }]}>
-                {mode === 'date'
-                  ? `${value.getMonth() + 1}月${value.getDate()}日`
+                {part === 'date'
+                  ? mode === 'date'
+                    ? `${value.getFullYear()}年${value.getMonth() + 1}月${value.getDate()}日`
+                    : `${value.getMonth() + 1}月${value.getDate()}日`
                   : `${value.getHours()}:${pad(value.getMinutes())}`}
               </Text>
             </Pressable>

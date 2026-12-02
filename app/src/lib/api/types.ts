@@ -58,7 +58,7 @@ export type Child = {
 };
 
 // 子どもの登録・更新で送る項目。並び順を変えると、移動先の子と入れ替わる(F-CHILD-4)
-export type ChildChanges = Partial<Pick<Child, 'name' | 'color' | 'default_feeding_kind' | 'position'>>;
+export type ChildChanges = Partial<Pick<Child, 'name' | 'color' | 'default_feeding_kind' | 'position' | 'birthday'>>;
 
 export type DashboardChild = Child & {
   last_feeding: Feeding | null;

@@ -6,18 +6,19 @@ import type { ChildColor } from '@/constants/theme';
 import { refreshChildren, useChildren } from '@/hooks/use-family';
 import { requireToken } from '@/hooks/use-session';
 import { api, isApiError, type Child, type ChildChanges, type FeedingKind } from '@/lib/api';
-import { firstFreeColor } from '@/lib/child';
+import { firstFreeColor, fromBirthday, toBirthday } from '@/lib/child';
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { CHILD_NAME_MAX_LENGTH, normalizeName, validateName } from '@/lib/name';
 
-type Draft = { name: string; color: ChildColor; default_feeding_kind: FeedingKind; position: number };
+type Draft = { name: string; color: ChildColor; default_feeding_kind: FeedingKind; position: number; birthday: string | null };
 
 const toDraft = (child: Child): Draft => ({
   name: child.name,
   color: child.color,
   default_feeding_kind: child.default_feeding_kind,
   position: child.position,
+  birthday: child.birthday,
 });
 
 function nameError(name: string, touched: boolean): string | null {
@@ -31,6 +32,9 @@ function saveError(error: unknown): string {
   // 同時に、家族の他の人が同じ色を選んだ
   if (isApiError(error, 'validation_failed') && error.details.color?.includes('taken')) {
     return 'その色は、ほかの子が使っています。別の色を選んでください。';
+  }
+  if (isApiError(error, 'validation_failed') && error.details.birthday) {
+    return '生年月日に、未来の日付は選べません。';
   }
   if (isApiError(error, 'validation_failed') && error.details.family?.includes('too_many_children')) {
     return '子どもは4人までです。';
@@ -49,9 +53,10 @@ export const useChildSettings = (id: string | null) => {
   // 元の値に、変えた項目だけを重ねる(元の値が取り直されても、変えていない項目は追従する)
   const base: Draft = child
     ? toDraft(child)
-    : { name: '', color: firstFreeColor(others.map((o) => o.color)), default_feeding_kind: 'formula', position: list.length };
+    : { name: '', color: firstFreeColor(others.map((o) => o.color)), default_feeding_kind: 'formula', position: list.length, birthday: null };
   const [changes, setChanges] = useState<Partial<Draft>>({});
   const [touched, setTouched] = useState(false);
+  const [today] = useState(() => new Date()); // 開いたときの日付を、生年月日の上限にする
   const draft: Draft = { ...base, ...changes };
 
   const changed = (Object.keys(changes) as (keyof Draft)[]).filter((key) => changes[key] !== base[key]);
@@ -62,7 +67,12 @@ export const useChildSettings = (id: string | null) => {
       const token = requireToken(queryClient);
       const name = normalizeName(draft.name);
       if (child === null) {
-        return api.createChild(token, { name, color: draft.color, default_feeding_kind: draft.default_feeding_kind });
+        return api.createChild(token, {
+          name,
+          color: draft.color,
+          default_feeding_kind: draft.default_feeding_kind,
+          ...(draft.birthday ? { birthday: draft.birthday } : {}),
+        });
       }
       const body: ChildChanges = {};
       for (const key of changed) Object.assign(body, { [key]: key === 'name' ? name : draft[key] });
@@ -121,6 +131,10 @@ export const useChildSettings = (id: string | null) => {
     position: draft.position,
     positionCount: child ? list.length : 0,
     onChangePosition: (position: number) => update({ position }),
+    // 生年月日(任意。F-CHILD-1)。今日まで選べる
+    birthday: draft.birthday === null ? null : fromBirthday(draft.birthday),
+    birthdayRange: { minimumDate: new Date(today.getFullYear() - 20, 0, 1), maximumDate: today },
+    onChangeBirthday: (date: Date | null) => update({ birthday: date === null ? null : toBirthday(date) }),
     canSave: valid && (child === null || changed.length > 0),
     saving: save.isPending,
     onSave: () => {

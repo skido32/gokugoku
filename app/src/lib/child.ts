@@ -16,3 +16,15 @@ export const COLOR_LABELS: Record<ChildColor, string> = {
 export function firstFreeColor(used: readonly string[]): ChildColor {
   return CHILD_COLORS.find((color) => !used.includes(color)) ?? CHILD_COLORS[0];
 }
+
+// 生年月日(API は「2026-10-01」)と、日付の選択欄(Date)の変換。端末の暦の日付で扱う
+const pad = (value: number) => String(value).padStart(2, '0');
+
+export function toBirthday(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function fromBirthday(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
