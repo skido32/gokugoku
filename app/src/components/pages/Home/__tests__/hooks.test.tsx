@@ -2,12 +2,19 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
 import { useHome } from '@/components/pages/Home/hooks';
+import { dashboardKeys } from '@/hooks/use-dashboard';
 import { sessionKeys } from '@/hooks/use-session';
 import { saveDeviceSettings } from '@/lib/device-settings';
 import { AO, MOMO, child, dashboard, feeding, feedingResult } from '@/test/fixtures';
 import { createWrapper, fetchMock, serve } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+
+// 送り直しの待ち時間をなくす
+jest.mock('@/lib/retry', () => {
+  const actual = jest.requireActual('@/lib/retry');
+  return { ...actual, withRetry: (fn: () => Promise<unknown>) => actual.withRetry(fn, [0, 0, 0]) };
+});
 
 const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
 
@@ -18,7 +25,7 @@ async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[
   queryClient.setQueryData(sessionKeys.me, ME);
   const hook = await renderHook(() => useHome(), { wrapper });
   await waitFor(() => expect(hook.result.current.status).toBe('ready'));
-  return hook;
+  return { ...hook, queryClient };
 }
 
 type Ready = Extract<ReturnType<typeof useHome>, { status: 'ready' }>;
@@ -185,5 +192,34 @@ describe('useHome', () => {
     expect(ready(result.current).editor).toBeNull();
     expect(ready(result.current).rows[0].items.map((item) => item.detail)).toEqual(['ミルク 130ml', '混合 40ml']);
     await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init.method === 'PATCH')).toHaveLength(2));
+  });
+
+  describe('通信できないとき(design.md 4.9)', () => {
+    const offline = new TypeError('Network request failed');
+
+    it('取り直しが通信の失敗で止まったら知らせ、つながったら未送信の記録を自動で送る', async () => {
+      const created = feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
+      const { result, queryClient } = await renderHome(dashboard(), {
+        'GET /v1/dashboard': [[200, dashboard()], offline],
+        'POST /v1/feedings': [offline, offline, offline, offline, [201, feedingResult('op1', [created])]],
+      });
+      expect(ready(result.current).offline).toBeNull();
+
+      await act(async () => ready(result.current).onFeed(AO.id));
+      await waitFor(() => expect(ready(result.current).rows[0].status).toBe('unsent'));
+
+      await act(() => queryClient.refetchQueries({ queryKey: dashboardKeys.all }));
+      await waitFor(() => expect(ready(result.current).offline).toEqual({ pending: true }));
+
+      serve({
+        'GET /v1/me': [[200, ME]],
+        'GET /v1/dashboard': [[200, dashboard()]],
+        'POST /v1/feedings': [[201, feedingResult('op1', [created])]],
+      });
+      await act(() => queryClient.refetchQueries({ queryKey: dashboardKeys.all }));
+
+      await waitFor(() => expect(ready(result.current).offline).toBeNull());
+      await waitFor(() => expect(ready(result.current).rows[0].status).toBe('sent'));
+    });
   });
 });

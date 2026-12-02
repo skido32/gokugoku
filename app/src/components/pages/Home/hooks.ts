@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 
 import type { EditorItem } from '@/components/AmountEditor';
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
@@ -11,7 +11,7 @@ import { useFeed } from '@/hooks/use-feed';
 import { useIdle } from '@/hooks/use-idle';
 import { useNow } from '@/hooks/use-now';
 import { useSession } from '@/hooks/use-session';
-import type { DashboardChild, DuplicateWarning, Feeding, FeedingKind } from '@/lib/api';
+import { NetworkError, type DashboardChild, type DuplicateWarning, type Feeding, type FeedingKind } from '@/lib/api';
 import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
 import { groupRows, lastFeedings, mergeFeedings, type FeedingEdit, type SendStatus } from '@/lib/home-view';
 import { clockLabel, elapsedLabel } from '@/lib/time';
@@ -79,6 +79,21 @@ export const useHome = () => {
     if (polling && dataUpdatedAt > 0 && Date.now() - dataUpdatedAt > POLL_INTERVAL) refetch();
   }, [polling, dataUpdatedAt, refetch]);
 
+  // 取り直しが成功したら(つながったら)、未送信の記録を自動で送り直す(design.md 4.9)
+  const unsentIds = overlay.feeds
+    .filter((item) => item.status === 'unsent')
+    .map((item) => item.clientRequestId)
+    .join(',');
+  const handledUpdate = useRef(dataUpdatedAt);
+  useEffect(() => {
+    if (dataUpdatedAt === handledUpdate.current) return;
+    handledUpdate.current = dataUpdatedAt;
+    unsentIds.split(',').filter(Boolean).forEach(resend);
+  }, [dataUpdatedAt, unsentIds, resend]);
+
+  // 取り直しが通信の失敗で止まっている間は、ホームの上に知らせる(端末の通信状態ではなく、API に届くかで決める)
+  const offline = query.failureReason instanceof NetworkError;
+
   // 「記録しました」は5秒で消す。重複の知らせが届いたら、読めるよう数え直す
   useEffect(() => {
     if (!recorded) return;
@@ -140,6 +155,7 @@ export const useHome = () => {
   return {
     status: 'ready' as const,
     familyName: me.family?.name ?? '',
+    offline: offline ? { pending: unsentIds !== '' } : null,
     onShowAll: () => router.navigate('/history'), // 「すべて見る」で履歴のタブへ
     layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
     childViews: children.map<ChildView>((child) => {
