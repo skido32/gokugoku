@@ -1,21 +1,35 @@
 import type { FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { RowView } from '../hooks';
 
-export type RecentListProps = { rows: RowView[]; onResend: (clientRequestId: string) => void };
+export type RecentListProps = { rows: RowView[]; onResend: (clientRequestId: string) => void; onShowAll: () => void };
 
-export const RecentListPresenter: FC<RecentListProps> = ({ rows, onResend }) => {
+export const RecentListPresenter: FC<RecentListProps> = ({ rows, onResend, onShowAll }) => {
   const { colors, childColors } = useTheme();
 
   return (
     <View style={styles.list}>
-      <Text accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>
-        直近24時間
-      </Text>
+      <View style={styles.headingRow}>
+        <View style={styles.headingLabel}>
+          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.focus} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M9.5 2.5h5l-.6 3h-3.8z" />
+            <Path d="M8 5.5h8v2.5H8z" />
+            <Rect x={7} y={8} width={10} height={13.5} rx={3} />
+            <Path d="M10 12.5h2M10 16h2" />
+          </Svg>
+          <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+            直近の記録
+          </Text>
+        </View>
+        <Pressable accessibilityRole="link" accessibilityHint="履歴を開きます" onPress={onShowAll} hitSlop={8} style={styles.showAll}>
+          <Text style={[styles.showAllLabel, { color: colors.accent }]}>すべて見る</Text>
+        </Pressable>
+      </View>
       {rows.length === 0 && <Text style={[styles.empty, { color: colors.textMuted }]}>まだ記録がありません</Text>}
       {rows.map((row) => (
         <View key={row.key} style={[styles.row, { borderBottomColor: colors.border }]}>
@@ -54,7 +68,11 @@ export const RecentListPresenter: FC<RecentListProps> = ({ rows, onResend }) => 
 
 const styles = StyleSheet.create({
   list: { marginTop: 20 },
-  heading: { fontSize: 13, fontWeight: '700', marginBottom: 4 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headingLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heading: { fontSize: 14, fontWeight: '700' },
+  showAll: { minHeight: sizes.minTouch, justifyContent: 'center' },
+  showAllLabel: { fontSize: 13, fontWeight: '500' },
   empty: { fontSize: 14, paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   time: { fontFamily: fonts.roundedMedium, fontSize: 16, minWidth: 52 },

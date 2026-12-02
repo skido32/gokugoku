@@ -21,6 +21,13 @@ export function elapsedLabel(fedAt: string, now: number): string {
   return `${Math.floor(diff / DAY)}日前`;
 }
 
+// 経過時間を、数字(大きく出す)と単位に分ける。「前回から」の見出しの下に出すため、末尾の「前」は落とす。
+// 「2時間10分前」→ 2 / 時間 / 10 / 分。「たった今」は、そのまま1つ
+export function elapsedParts(label: string): { text: string; number: boolean }[] {
+  const text = label.replace(/前$/, '');
+  return (text.match(/\d+|\D+/g) ?? []).map((part) => ({ text: part, number: /^\d+$/.test(part) }));
+}
+
 // 「14:05」。今日でなければ「昨日 23:40」「11/28 23:40」(端末の時刻で)
 export function clockLabel(time: string, now: number): string {
   const date = new Date(time);

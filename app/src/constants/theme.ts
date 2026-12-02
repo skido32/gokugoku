@@ -42,22 +42,23 @@ export type Palette = { [K in keyof typeof palette.light]: string };
 export const CHILD_COLORS = ['blue', 'pink', 'green', 'orange', 'purple', 'yellow'] as const;
 export type ChildColor = (typeof CHILD_COLORS)[number];
 
-export const childPalette: Record<Scheme, Record<ChildColor, { fill: string; onFill: string }>> = {
+// fill / onFill: ボタンの背景と文字。soft: 顔のアイコンの背景(文字は載せない)
+export const childPalette: Record<Scheme, Record<ChildColor, { fill: string; onFill: string; soft: string }>> = {
   light: {
-    blue: { fill: '#79A6DC', onFill: '#263A55' },
-    pink: { fill: '#F7BCCA', onFill: '#6E2A3C' },
-    green: { fill: '#8CCBA6', onFill: '#1F4A33' },
-    orange: { fill: '#F4B98A', onFill: '#5E3413' },
-    purple: { fill: '#B9A3DE', onFill: '#3B2A5C' },
-    yellow: { fill: '#F2D78A', onFill: '#5A4510' },
+    blue: { fill: '#79A6DC', onFill: '#263A55', soft: '#CFE0F5' },
+    pink: { fill: '#F7BCCA', onFill: '#6E2A3C', soft: '#FBD3DD' },
+    green: { fill: '#8CCBA6', onFill: '#1F4A33', soft: '#D3EBDD' },
+    orange: { fill: '#F4B98A', onFill: '#5E3413', soft: '#FCE0C8' },
+    purple: { fill: '#B9A3DE', onFill: '#3B2A5C', soft: '#E3DAF3' },
+    yellow: { fill: '#F2D78A', onFill: '#5A4510', soft: '#F8ECC4' },
   },
   dark: {
-    blue: { fill: '#7FA6DA', onFill: '#1F2C40' },
-    pink: { fill: '#F6B9C7', onFill: '#5A2232' },
-    green: { fill: '#8CC7A3', onFill: '#183A28' },
-    orange: { fill: '#F0B585', onFill: '#4A280E' },
-    purple: { fill: '#B5A0DA', onFill: '#2E2148' },
-    yellow: { fill: '#EDD285', onFill: '#463509' },
+    blue: { fill: '#7FA6DA', onFill: '#1F2C40', soft: '#9DBCE4' },
+    pink: { fill: '#F6B9C7', onFill: '#5A2232', soft: '#F4C2CF' },
+    green: { fill: '#8CC7A3', onFill: '#183A28', soft: '#A9D3B9' },
+    orange: { fill: '#F0B585', onFill: '#4A280E', soft: '#F2C9A6' },
+    purple: { fill: '#B5A0DA', onFill: '#2E2148', soft: '#C8B8E5' },
+    yellow: { fill: '#EDD285', onFill: '#463509', soft: '#EEDCA2' },
   },
 };
 

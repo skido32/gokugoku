@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { ScreenProps } from './index';
 
 // タブの画面の枠。下端はタブバーの分だけ空ける(タブバーは画面の上に重なって出るため。iOS では、セーフエリアの下端にタブバーの高さが入る)
-export const ScreenPresenter: FC<ScreenProps> = ({ title, subtitle, titleIcon, background, children }) => {
+export const ScreenPresenter: FC<ScreenProps> = ({ title, subtitle, titleIcon, headerRight, background, children }) => {
   const { colors } = useTheme();
 
   return (
@@ -27,6 +27,7 @@ export const ScreenPresenter: FC<ScreenProps> = ({ title, subtitle, titleIcon, b
               </Text>
             ) : null}
           </View>
+          {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
         </View>
         <View style={styles.body}>{children}</View>
       </SafeAreaView>
@@ -38,7 +39,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   background: { ...StyleSheet.absoluteFill, bottom: undefined },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: sizes.gutter + 4, paddingVertical: 16 },
-  titles: { flexShrink: 1 },
+  titles: { flexShrink: 1, flexGrow: 1 },
+  headerRight: { marginLeft: 'auto' },
   title: { fontFamily: fonts.roundedBold, fontSize: 22, letterSpacing: 1.3 },
   subtitle: { fontSize: 12 },
   body: { flex: 1, paddingHorizontal: sizes.gutter },

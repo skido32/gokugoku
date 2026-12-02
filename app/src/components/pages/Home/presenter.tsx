@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { FeedingKind } from '@/lib/api';
 import type { FeedingEdit } from '@/lib/home-view';
 
+import { AllFaces } from './AllFaces';
 import { ChildCard } from './ChildCard';
 import type { ChildView, Layout, RecordedBarView, RowView } from './hooks';
 import { RecentList } from './RecentList';
@@ -31,6 +32,7 @@ type Props = {
   onChangeKind: (kind: FeedingKind) => void;
   onUndo: () => void;
   onResend: (clientRequestId: string) => void;
+  onShowAll: () => void;
   editor: { key: string; title: string; items: EditorItem[] } | null;
   onOpenEditor: () => void;
   onCloseEditor: () => void;
@@ -54,6 +56,7 @@ export const HomePresenter: FC<Props> = ({
   onChangeKind,
   onUndo,
   onResend,
+  onShowAll,
   editor,
   onOpenEditor,
   onCloseEditor,
@@ -61,10 +64,13 @@ export const HomePresenter: FC<Props> = ({
 }) => {
   const { colors, childColors } = useTheme();
 
-  const feedButton = (child: ChildView, height: number, label: string) => (
+  // 1〜2人は「あおに授乳」(名前を大きく)。3〜4人は行の右の「授乳」
+  const feedButton = (child: ChildView, height: number, named: boolean) => (
     <FeedButton
       key={child.id}
-      label={label}
+      label={named ? child.name : '授乳'}
+      suffix={named ? 'に授乳' : undefined}
+      stacked={named}
       accessibilityLabel={`${child.name}に授乳を記録`}
       fill={childColors[child.color].fill}
       onFill={childColors[child.color].onFill}
@@ -85,7 +91,7 @@ export const HomePresenter: FC<Props> = ({
               ))}
             </View>
           )}
-          <RecentList rows={rows} onResend={onResend} />
+          <RecentList rows={rows} onResend={onResend} onShowAll={onShowAll} />
         </ScrollView>
 
         <View style={styles.bottom}>
@@ -102,15 +108,15 @@ export const HomePresenter: FC<Props> = ({
             </View>
           )}
 
-          {layout === 'one' && feedButton(childViews[0], sizes.feedButton.one, '授乳')}
+          {layout === 'one' && feedButton(childViews[0], sizes.feedButton.one, true)}
           {layout === 'two' && (
-            <View style={styles.pair}>{childViews.map((child) => feedButton(child, sizes.feedButton.two, child.name))}</View>
+            <View style={styles.pair}>{childViews.map((child) => feedButton(child, sizes.feedButton.two, true))}</View>
           )}
           {layout === 'many' &&
             childViews.map((child) => (
               <View key={child.id} style={styles.manyRow}>
                 <ChildCard child={child} size="compact" />
-                <View style={styles.manyButton}>{feedButton(child, sizes.feedButton.many, '授乳')}</View>
+                <View style={styles.manyButton}>{feedButton(child, sizes.feedButton.many, false)}</View>
               </View>
             ))}
           {allButton && (
@@ -120,6 +126,7 @@ export const HomePresenter: FC<Props> = ({
               fill={colors.accent}
               onFill={colors.onAccent}
               height={sizes.allButton}
+              icon={<AllFaces childColors={childViews.map((child) => child.color)} ring={colors.accent} />}
               cooling={allButton.cooling}
               onPress={onFeedAll}
             />

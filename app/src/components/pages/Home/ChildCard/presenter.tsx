@@ -1,58 +1,91 @@
 import type { FC } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ChildFace } from '@/components/ChildFace';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { elapsedParts } from '@/lib/time';
 
 import type { ChildView } from '../hooks';
 
 export type ChildCardProps = { child: ChildView; size: 'large' | 'medium' | 'compact' };
 
+const NUMBER_SIZE = { large: 52, medium: 42, compact: 26 } as const;
+const UNIT_SIZE = { large: 17, medium: 15, compact: 13 } as const;
+
 export const ChildCardPresenter: FC<ChildCardProps> = ({ child, size }) => {
-  const { colors, childColors } = useTheme();
-  const color = childColors[child.color];
+  const { colors } = useTheme();
+  const compact = size === 'compact';
   const label = child.elapsed
     ? `${child.name}、前回は${child.elapsed}、${child.lastTime}、${child.lastDetail}`
     : `${child.name}、記録なし`;
+
+  const name = (
+    <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={[styles.name, !compact && styles.boxName, { color: colors.text }]}>
+      {child.name}
+    </Text>
+  );
+  const elapsed = child.elapsed ? (
+    <>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, { color: colors.text }]}>
+        {elapsedParts(child.elapsed).map((part, index) => (
+          <Text
+            key={index}
+            style={part.number ? { fontSize: NUMBER_SIZE[size] } : { fontSize: UNIT_SIZE[size], fontFamily: fonts.roundedMedium }}>
+            {part.text}
+          </Text>
+        ))}
+      </Text>
+      <Text numberOfLines={1} style={[styles.detail, { color: colors.textMuted }]}>
+        {child.lastTime} {child.lastDetail}
+      </Text>
+    </>
+  ) : (
+    <>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, styles.none, { color: colors.text }]}>
+        記録なし
+      </Text>
+      <Text style={[styles.detail, { color: colors.textMuted }]}>まだ記録がありません</Text>
+    </>
+  );
 
   return (
     <View
       accessible
       accessibilityLabel={label}
-      style={[styles.card, size === 'compact' && styles.compactCard, { backgroundColor: colors.surface, borderColor: color.fill }]}>
-      <View style={styles.nameRow}>
-        <View style={[styles.dot, { backgroundColor: color.fill }]} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={[styles.name, { color: colors.text }]}>
-          {child.name}
-        </Text>
-      </View>
-      {child.elapsed ? (
+      style={[styles.card, compact ? styles.compactCard : styles.boxCard, { backgroundColor: colors.surface }]}>
+      {compact ? (
         <>
-          <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, styles[`${size}Elapsed`], { color: colors.text }]}>
-            {child.elapsed}
-          </Text>
-          <Text style={[styles.detail, { color: colors.textMuted }]}>
-            {child.lastTime}・{child.lastDetail}
-          </Text>
+          <ChildFace color={child.color} size={44} />
+          <View style={styles.compactBody}>
+            {name}
+            {elapsed}
+          </View>
         </>
       ) : (
-        <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, styles[`${size}Elapsed`], { color: colors.textMuted }]}>
-          記録なし
-        </Text>
+        <>
+          <View style={styles.header}>
+            <ChildFace color={child.color} size={40} />
+            {name}
+          </View>
+          <Text style={[styles.since, { color: colors.textMuted }]}>前回から</Text>
+          {elapsed}
+        </>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: { flex: 1, gap: 4, padding: 16, borderRadius: sizes.radius.card, borderWidth: 2 },
-  compactCard: { paddingVertical: 10, borderRadius: 18 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  name: { flexShrink: 1, fontSize: 16, fontWeight: '700' },
+  card: { borderRadius: sizes.radius.card },
+  boxCard: { flex: 1, padding: 16, paddingTop: 14 },
+  compactCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 14 },
+  compactBody: { flex: 1, minWidth: 0 },
+  name: { flexShrink: 1, fontSize: 15, fontWeight: '700' },
+  boxName: { fontSize: 17 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  since: { fontSize: 12, marginTop: 8 },
   elapsed: { fontFamily: fonts.roundedBold },
-  largeElapsed: { fontSize: 40, marginTop: 4 },
-  mediumElapsed: { fontSize: 26, marginTop: 2 },
-  compactElapsed: { fontSize: 20 },
+  none: { fontSize: 20 },
   detail: { fontSize: 13 },
 });

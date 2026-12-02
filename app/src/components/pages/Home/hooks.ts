@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 
 import type { EditorItem } from '@/components/AmountEditor';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
@@ -140,6 +140,7 @@ export const useHome = () => {
   return {
     status: 'ready' as const,
     familyName: me.family?.name ?? '',
+    onShowAll: () => router.navigate('/history'), // 「すべて見る」で履歴のタブへ
     layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
     childViews: children.map<ChildView>((child) => {
       const last = latest[child.id];
