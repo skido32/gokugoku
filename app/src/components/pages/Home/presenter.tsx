@@ -19,6 +19,7 @@ import { RecordedBar } from './RecordedBar';
 
 type Props = {
   familyName: string;
+  offline: { pending: boolean } | null; // 通信できない間。pending: 未送信の記録がある
   layout: Layout;
   childViews: ChildView[];
   allButton: { label: string; cooling: boolean } | null;
@@ -43,6 +44,7 @@ type Props = {
 // 3〜4人のときは、子ごとの行(経過時間と、右に授乳ボタン)を下にまとめる
 export const HomePresenter: FC<Props> = ({
   familyName,
+  offline,
   layout,
   childViews,
   allButton,
@@ -84,6 +86,14 @@ export const HomePresenter: FC<Props> = ({
     <Screen title="ゴクゴク" subtitle={familyName} titleIcon={<MascotMark />} background={<HeaderWave />}>
       <View style={styles.root} onTouchStart={onTouch}>
         <ScrollView contentContainerStyle={styles.scroll}>
+          {offline && (
+            <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.offline, { backgroundColor: colors.notice }]}>
+              <Text style={[styles.offlineTitle, { color: colors.onNotice }]}>電波が届きにくいようです。</Text>
+              <Text style={[styles.offlineBody, { color: colors.onNotice }]}>
+                {offline.pending ? 'つながったら、自動で送ります。' : '表示が古い場合があります。'}
+              </Text>
+            </View>
+          )}
           {layout !== 'many' && (
             <View style={styles.cards}>
               {childViews.map((child) => (
@@ -148,6 +158,9 @@ export const HomeLoading: FC = () => {
 };
 
 const styles = StyleSheet.create({
+  offline: { padding: 12, borderRadius: 16, marginBottom: 12, gap: 2 },
+  offlineTitle: { fontSize: 14, fontWeight: '700' },
+  offlineBody: { fontSize: 13 },
   root: { flex: 1 },
   scroll: { paddingBottom: 16 },
   cards: { flexDirection: 'row', gap: 12 },
