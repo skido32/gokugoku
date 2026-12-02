@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { AmountEditor, type EditorItem } from '@/components/AmountEditor';
 import { FeedButton } from '@/components/FeedButton';
+import { MascotMark } from '@/components/MascotMark';
 import { Screen } from '@/components/Screen';
 import { sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -71,7 +72,7 @@ export const HomePresenter: FC<Props> = ({
   );
 
   return (
-    <Screen title="ゴクゴク">
+    <Screen title="ゴクゴク" titleIcon={<MascotMark />}>
       <View style={styles.root} onTouchStart={onTouch}>
         <ScrollView contentContainerStyle={styles.scroll}>
           {layout !== 'many' && (
@@ -130,7 +131,7 @@ export const HomePresenter: FC<Props> = ({
 export const HomeLoading: FC = () => {
   const { colors } = useTheme();
   return (
-    <Screen title="ゴクゴク">
+    <Screen title="ゴクゴク" titleIcon={<MascotMark />}>
       <ActivityIndicator color={colors.accent} style={styles.loading} />
     </Screen>
   );
