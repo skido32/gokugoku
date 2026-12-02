@@ -1,4 +1,4 @@
-import { clockLabel, clockOffset, elapsedLabel, msUntilNextMinute } from '@/lib/time';
+import { clockLabel, clockOffset, elapsedLabel, elapsedParts, msUntilNextMinute } from '@/lib/time';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -36,5 +36,24 @@ describe('時刻の表示(端末の時刻)', () => {
     expect(clockLabel(new Date(2026, 10, 30, 8, 5).toISOString(), now)).toBe('8:05');
     expect(clockLabel(new Date(2026, 10, 29, 23, 40).toISOString(), now)).toBe('昨日 23:40');
     expect(clockLabel(new Date(2026, 10, 28, 23, 40).toISOString(), now)).toBe('11/28 23:40');
+  });
+});
+
+describe('elapsedParts', () => {
+  it('数字と単位に分け、末尾の「前」を落とす', () => {
+    expect(elapsedParts('2時間10分前')).toEqual([
+      { text: '2', number: true },
+      { text: '時間', number: false },
+      { text: '10', number: true },
+      { text: '分', number: false },
+    ]);
+    expect(elapsedParts('3日前')).toEqual([
+      { text: '3', number: true },
+      { text: '日', number: false },
+    ]);
+  });
+
+  it('数字がなければ、そのまま1つにする', () => {
+    expect(elapsedParts('たった今')).toEqual([{ text: 'たった今', number: false }]);
   });
 });
