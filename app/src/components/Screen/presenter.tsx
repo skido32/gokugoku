@@ -7,11 +7,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 type Props = { title: string; children?: ReactNode };
 
+// タブの画面の枠。下端はタブバーの分だけ空ける(タブバーは画面の上に重なって出るため。iOS では、セーフエリアの下端にタブバーの高さが入る)
 export const ScreenPresenter: FC<Props> = ({ title, children }) => {
   const { colors } = useTheme();
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.accent }]}>
         {title}
       </Text>
