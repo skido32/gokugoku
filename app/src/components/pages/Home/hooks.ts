@@ -139,6 +139,7 @@ export const useHome = () => {
 
   return {
     status: 'ready' as const,
+    familyName: me.family?.name ?? '',
     layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
     childViews: children.map<ChildView>((child) => {
       const last = latest[child.id];
