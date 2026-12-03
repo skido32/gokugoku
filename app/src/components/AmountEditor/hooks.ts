@@ -13,7 +13,7 @@ export type EditorItem = {
   suggestions: Partial<Record<FeedingKind, AmountSuggestion>>;
 };
 
-type Draft = { kind: FeedingKind; amount: number | null; touched: boolean };
+export type Draft = { kind: FeedingKind; amount: number | null; touched: boolean };
 
 // 長押しで続けて増減する。押し続けるほど速くする(design.md 4.12)
 const REPEAT_START_MS = 150;
