@@ -29,6 +29,8 @@ export type HistoryRowView = {
 
 export type HistorySectionView = { key: string; title: string; data: HistoryRowView[] };
 
+export type ChildFilterView = { id: string | null; name: string; color: DashboardChild['color'] | null };
+
 const detail = (feeding: Feeding) =>
   hasAmount(feeding.kind) && feeding.amount_ml !== null ? `${KIND_LABELS[feeding.kind]} ${feeding.amount_ml}ml` : KIND_LABELS[feeding.kind];
 
@@ -66,6 +68,7 @@ export const useHistory = () => {
   const [editing, setEditing] = useState<{ operationId: string; session: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<number | null>(null); // 「記録を追加」を開いた時刻(開くたびに作り直す)
+  const [filter, setFilter] = useState<string | null>(null); // 絞り込む子ども(null は「すべて」)
 
   const query = useInfiniteQuery({
     queryKey: historyKeys.all,
@@ -106,6 +109,9 @@ export const useHistory = () => {
   const feedings = query.data?.pages.flatMap((page) => page.feedings) ?? [];
   const children = dashboard.data?.dashboard.children ?? [];
   const childById = new Map(children.map((child) => [child.id, child]));
+  const sortedChildren = [...children].sort((a, b) => a.position - b.position);
+  // 選んでいた子が削除されたら、「すべて」に戻す
+  const selectedChild = filter !== null && childById.has(filter) ? filter : null;
   // 開いたときの「いま」を、時刻を選べる上限にする
   const now = new Date(useNow(offset, `${editing?.session}:${adding}`));
   const sections = groupHistory(feedings, timeZone);
@@ -187,20 +193,30 @@ export const useHistory = () => {
   return {
     status,
     onRetry: () => Promise.all([query.refetch(), dashboard.refetch()]),
-    sections: sections.map<HistorySectionView>((section) => ({
-      key: section.key,
-      title: dayLabel(section.key, now, timeZone),
-      data: section.rows.map((row) => ({
-        key: row.operationId,
-        time: timeLabel(row.fedAt, timeZone),
-        items: row.feedings
+    // 絞り込んだら、その子の記録だけを出す(「全員」の行も、その子の分だけ)。記録のない日は出さない
+    sections: sections.flatMap<HistorySectionView>((section) => {
+      const data = section.rows.flatMap<HistoryRowView>((row) => {
+        const items = row.feedings
           .map((feeding) => ({ feeding, child: childById.get(feeding.child_id) }))
           .filter((pair): pair is { feeding: Feeding; child: DashboardChild } => pair.child !== undefined)
+          .filter(({ child }) => selectedChild === null || child.id === selectedChild)
           .sort((a, b) => a.child.position - b.child.position)
-          .map(({ feeding, child }) => ({ childId: child.id, name: child.name, color: child.color, detail: detail(feeding) })),
-        recorder: recorderLabel(row.feedings[0].recorded_by),
-      })),
-    })),
+          .map(({ feeding, child }) => ({ childId: child.id, name: child.name, color: child.color, detail: detail(feeding) }));
+        if (items.length === 0) return [];
+        return [{ key: row.operationId, time: timeLabel(row.fedAt, timeZone), items, recorder: recorderLabel(row.feedings[0].recorded_by) }];
+      });
+      return data.length > 0 ? [{ key: section.key, title: dayLabel(section.key, now, timeZone), data }] : [];
+    }),
+    // 子どもが2人以上のときだけ、絞り込みを出す
+    filters:
+      sortedChildren.length >= 2
+        ? [
+            { id: null, name: 'すべて', color: null },
+            ...sortedChildren.map<ChildFilterView>((child) => ({ id: child.id, name: child.name, color: child.color })),
+          ]
+        : null,
+    selectedChild,
+    onSelectChild: setFilter,
     refreshing: query.isRefetching && !query.isFetchingNextPage,
     onRefresh: () => refresh(),
     loadingMore: query.isFetchingNextPage,
@@ -217,9 +233,7 @@ export const useHistory = () => {
         ? null
         : {
             key: String(adding),
-            childOptions: [...children]
-              .sort((a, b) => a.position - b.position)
-              .map((child) => ({ id: child.id, name: child.name, color: child.color })),
+            childOptions: sortedChildren.map((child) => ({ id: child.id, name: child.name, color: child.color })),
             now,
           },
     onCreated,

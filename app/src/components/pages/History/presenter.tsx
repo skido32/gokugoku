@@ -7,11 +7,15 @@ import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { RETENTION_DAYS } from '@/lib/history';
 
+import { ChildFilter } from './ChildFilter';
 import { FeedingRow } from './FeedingRow';
-import type { HistorySectionView } from './hooks';
+import type { ChildFilterView, HistorySectionView } from './hooks';
 
 type Props = {
   sections: HistorySectionView[];
+  filters: ChildFilterView[] | null;
+  selectedChild: string | null;
+  onSelectChild: (childId: string | null) => void;
   refreshing: boolean;
   onRefresh: () => void;
   loadingMore: boolean;
@@ -25,6 +29,9 @@ type Props = {
 
 export const HistoryPresenter: FC<Props> = ({
   sections,
+  filters,
+  selectedChild,
+  onSelectChild,
   refreshing,
   onRefresh,
   loadingMore,
@@ -52,6 +59,7 @@ export const HistoryPresenter: FC<Props> = ({
           <Text style={[styles.addLabel, { color: colors.accent }]}>時刻を指定して記録</Text>
         </Pressable>
       }>
+      {filters ? <ChildFilter filters={filters} selected={selectedChild} onSelect={onSelectChild} /> : null}
       {error ? (
         <Pressable accessibilityRole="button" accessibilityHint="閉じる" onPress={onDismissError}>
           <Text style={[styles.error, { backgroundColor: colors.notice, color: colors.onNotice }]} accessibilityLiveRegion="polite">
