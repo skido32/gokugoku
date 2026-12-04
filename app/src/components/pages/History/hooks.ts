@@ -11,13 +11,14 @@ import { api, isApiError, type DashboardChild, type Feeding, type FeedingResult 
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
-import { dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
+import { dayKey, dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
 import type { FeedingEdit } from '@/lib/home-view';
 import { deviceTimeZone } from '@/lib/time-zone';
 
 export const historyKeys = { all: ['feedings', 'history'] as const };
 
-type Page = { feedings: Feeding[]; cursor: string | null };
+// oldest: そのページを読んだときの、一番古い記録の時刻(日の途中で切れたかを見るため。後で足した記録には影響されない)
+type Page = { feedings: Feeding[]; cursor: string | null; oldest: string | null };
 type HistoryData = InfiniteData<Page, string | null>;
 
 export type HistoryRowView = {
@@ -27,7 +28,8 @@ export type HistoryRowView = {
   recorder: string;
 };
 
-export type HistorySectionView = { key: string; title: string; data: HistoryRowView[] };
+// counts: 「あお 3回・もも 4回」。その日の記録を読み終わっていなければ null
+export type HistorySectionView = { key: string; title: string; counts: string | null; data: HistoryRowView[] };
 
 export type ChildFilterView = { id: string | null; name: string; color: DashboardChild['color'] | null };
 
@@ -72,7 +74,10 @@ export const useHistory = () => {
 
   const query = useInfiniteQuery({
     queryKey: historyKeys.all,
-    queryFn: ({ pageParam }) => api.getFeedings(requireToken(queryClient), pageParam),
+    queryFn: async ({ pageParam }): Promise<Page> => {
+      const page = await api.getFeedings(requireToken(queryClient), pageParam);
+      return { ...page, oldest: page.feedings.at(-1)?.fed_at ?? null };
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.cursor ?? undefined,
   });
@@ -115,6 +120,9 @@ export const useHistory = () => {
   // 開いたときの「いま」を、時刻を選べる上限にする
   const now = new Date(useNow(offset, `${editing?.session}:${adding}`));
   const sections = groupHistory(feedings, timeZone);
+  // 続きがあれば、最後に読んだページの一番古い記録の日は、途中までしか読んでいない(その日より新しい日だけ数えられる)
+  const lastOldest = query.data?.pages.at(-1)?.oldest ?? null;
+  const cutDay = query.hasNextPage && lastOldest ? dayKey(lastOldest, timeZone) : null;
 
   const status: 'loading' | 'error' | 'ready' =
     query.data && dashboard.data ? 'ready' : query.isError || dashboard.isError ? 'error' : 'loading';
@@ -205,7 +213,8 @@ export const useHistory = () => {
         if (items.length === 0) return [];
         return [{ key: row.operationId, time: timeLabel(row.fedAt, timeZone), items, recorder: recorderLabel(row.feedings[0].recorded_by) }];
       });
-      return data.length > 0 ? [{ key: section.key, title: dayLabel(section.key, now, timeZone), data }] : [];
+      if (data.length === 0) return [];
+      return [{ key: section.key, title: dayLabel(section.key, now, timeZone), counts: dayCounts(section), data }];
     }),
     // 子どもが2人以上のときだけ、絞り込みを出す
     filters:
@@ -243,6 +252,19 @@ export const useHistory = () => {
     onSaveEditor,
     onDelete,
   };
+
+  // 子どもごとの、その日の回数。「全員」の記録は、子どもそれぞれに1回と数える。絞り込んでいれば、その子だけ
+  function dayCounts(section: (typeof sections)[number]): string | null {
+    if (cutDay !== null && section.key <= cutDay) return null;
+    const counts = new Map<string, number>();
+    for (const feeding of section.rows.flatMap((row) => row.feedings)) {
+      counts.set(feeding.child_id, (counts.get(feeding.child_id) ?? 0) + 1);
+    }
+    return sortedChildren
+      .filter((child) => selectedChild === null || child.id === selectedChild)
+      .map((child) => `${child.name} ${counts.get(child.id) ?? 0}回`)
+      .join('・');
+  }
 
   function editorView() {
     if (!editing) return null;

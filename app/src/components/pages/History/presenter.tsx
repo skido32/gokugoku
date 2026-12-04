@@ -77,6 +77,7 @@ export const HistoryPresenter: FC<Props> = ({
             <Text accessibilityRole="header" style={[styles.day, { color: colors.text }]}>
               {section.title}
             </Text>
+            {section.counts ? <Text style={[styles.counts, { color: colors.textMuted }]}>{section.counts}</Text> : null}
           </View>
         )}
         renderItem={({ item, index, section }) => (
@@ -104,10 +105,11 @@ export const HistoryPresenter: FC<Props> = ({
 const styles = StyleSheet.create({
   content: { paddingBottom: 32 },
   error: { fontSize: 14, fontWeight: '700', padding: 12, borderRadius: 14, overflow: 'hidden', marginBottom: 8 },
-  cardTop: { marginTop: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2, borderTopLeftRadius: sizes.radius.card, borderTopRightRadius: sizes.radius.card },
+  cardTop: { marginTop: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderTopLeftRadius: sizes.radius.card, borderTopRightRadius: sizes.radius.card },
   cardRow: { paddingHorizontal: 16 },
   cardBottom: { paddingBottom: 6, borderBottomLeftRadius: sizes.radius.card, borderBottomRightRadius: sizes.radius.card },
   day: { fontFamily: fonts.roundedBold, fontSize: 15 },
+  counts: { flexShrink: 1, fontSize: 12, textAlign: 'right' },
   empty: { fontSize: 14, paddingVertical: 24, textAlign: 'center' },
   footer: { marginVertical: 16 },
   end: { fontSize: 12, textAlign: 'center', marginVertical: 16 },
