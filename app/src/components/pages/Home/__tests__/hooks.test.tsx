@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
-import { useHome } from '@/components/pages/Home/hooks';
+import { sharingLabel, useHome } from '@/components/pages/Home/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { sessionKeys } from '@/hooks/use-session';
 import { saveDeviceSettings } from '@/lib/device-settings';
@@ -17,9 +17,11 @@ jest.mock('@/lib/retry', () => {
 });
 
 const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const member = (id: string, name: string | null) => ({ id, role: 'member', user: { id, name } });
+const FAMILY = { id: 'f1', name: '山田家', time_zone: 'Asia/Tokyo', members: [member('u1', 'ママ'), member('u2', 'パパ')] };
 
 async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[0] = {}) {
-  serve({ 'GET /v1/me': [[200, ME]], 'GET /v1/dashboard': [[200, board]], ...routes });
+  serve({ 'GET /v1/me': [[200, ME]], 'GET /v1/dashboard': [[200, board]], 'GET /v1/family': [[200, FAMILY]], ...routes });
   const { queryClient, wrapper } = createWrapper();
   queryClient.setQueryData(sessionKeys.token, 'token');
   queryClient.setQueryData(sessionKeys.me, ME);
@@ -45,6 +47,20 @@ describe('useHome', () => {
     expect(momo).toMatchObject({ name: 'もも', elapsed: null });
     expect(ready(result.current).familyName).toBe('山田家');
     expect(ready(result.current).rows[0]).toMatchObject({ recorder: 'パパ', items: [{ name: 'あお', detail: 'ミルク 120ml' }] });
+  });
+
+  it('家族で共有していることを、呼び名で出す', async () => {
+    const { result } = await renderHome();
+
+    await waitFor(() => expect(ready(result.current).sharing).toBe('ママ・パパで共有中'));
+  });
+
+  it('家族のメンバーが取れなくても、ホームは出す', async () => {
+    const { result, queryClient } = await renderHome(dashboard(), { 'GET /v1/family': [[500, { error: { code: 'internal' } }]] });
+
+    await waitFor(() => expect(queryClient.getQueryState(['family', 'detail'])?.status).toBe('error'));
+    expect(ready(result.current).childViews).toHaveLength(2);
+    expect(ready(result.current).sharing).toBeNull();
   });
 
   it('子どもの人数で、配置と「全員」ボタンを変える', async () => {
@@ -221,5 +237,14 @@ describe('useHome', () => {
       await waitFor(() => expect(ready(result.current).offline).toBeNull());
       await waitFor(() => expect(ready(result.current).rows[0].status).toBe('sent'));
     });
+  });
+});
+
+describe('sharingLabel', () => {
+  it('1人なら出さない。2人なら呼び名、3人以上や呼び名のない人がいれば人数', () => {
+    expect(sharingLabel([member('u1', 'ママ')])).toBeNull();
+    expect(sharingLabel([member('u1', 'ママ'), member('u2', 'パパ')])).toBe('ママ・パパで共有中');
+    expect(sharingLabel([member('u1', 'ママ'), member('u2', null)])).toBe('2人で共有中');
+    expect(sharingLabel([member('u1', 'ママ'), member('u2', 'パパ'), member('u3', 'ばあば')])).toBe('3人で共有中');
   });
 });

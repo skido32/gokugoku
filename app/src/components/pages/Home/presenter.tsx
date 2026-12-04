@@ -15,9 +15,11 @@ import type { ChildView, Layout, RecordedBarView, RowView } from './hooks';
 import { OfflineNotice } from './OfflineNotice';
 import { RecentList } from './RecentList';
 import { RecordedBar } from './RecordedBar';
+import { SharingBadge } from './SharingBadge';
 
 type Props = {
   familyName: string;
+  sharing: string | null; // 「パパ・ママで共有中」。家族が1人なら null
   offline: { pending: boolean } | null; // 通信できない間。pending: 未送信の記録がある
   layout: Layout;
   childViews: ChildView[];
@@ -43,6 +45,7 @@ type Props = {
 // 3〜4人のときは、子ごとの行(経過時間と、右に授乳ボタン)を下にまとめる
 export const HomePresenter: FC<Props> = ({
   familyName,
+  sharing,
   offline,
   layout,
   childViews,
@@ -66,7 +69,12 @@ export const HomePresenter: FC<Props> = ({
   const { colors } = useTheme();
 
   return (
-    <Screen title="ゴクゴク" subtitle={familyName} titleIcon={<MascotMark />} background={<HeaderWave />}>
+    <Screen
+      title="ゴクゴク"
+      subtitle={familyName}
+      titleIcon={<MascotMark />}
+      background={<HeaderWave />}
+      headerRight={sharing ? <SharingBadge label={sharing} /> : undefined}>
       <View style={styles.root} onTouchStart={onTouch}>
         <ScrollView contentContainerStyle={styles.scroll}>
           {offline && <OfflineNotice pending={offline.pending} />}
