@@ -1,8 +1,10 @@
 import type { FC, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { fonts, sizes } from '@/constants/theme';
+
+import { Bottle } from './Bottle';
 
 export type FeedButtonProps = {
   label: string; // 「授乳」「ふたりに授乳」、2人のときは子どもの名前
@@ -16,15 +18,6 @@ export type FeedButtonProps = {
   cooling: boolean; // 押した直後(押せない)
   onPress: () => void;
 };
-
-const Bottle: FC<{ color: string; size: number }> = ({ color, size }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M9.5 2.5h5l-.6 3h-3.8z" />
-    <Path d="M8 5.5h8v2.5H8z" />
-    <Rect x={7} y={8} width={10} height={13.5} rx={3} />
-    <Path d="M10 12.5h2M10 16h2" />
-  </Svg>
-);
 
 export const FeedButtonPresenter: FC<FeedButtonProps> = ({
   label,
