@@ -123,16 +123,6 @@ const Row: FC<{ row: HistoryRowView; last: boolean; onPress: () => void }> = ({ 
   );
 };
 
-export const HistoryLoading: FC = () => {
-  const { colors } = useTheme();
-
-  return (
-    <Screen title="履歴">
-      <ActivityIndicator color={colors.accent} style={styles.loading} />
-    </Screen>
-  );
-};
-
 const styles = StyleSheet.create({
   content: { paddingBottom: 32 },
   error: { fontSize: 14, fontWeight: '700', padding: 12, borderRadius: 14, overflow: 'hidden', marginBottom: 8 },
@@ -151,7 +141,6 @@ const styles = StyleSheet.create({
   empty: { fontSize: 14, paddingVertical: 24, textAlign: 'center' },
   footer: { marginVertical: 16 },
   end: { fontSize: 12, textAlign: 'center', marginVertical: 16 },
-  loading: { marginTop: 48 },
   add: { minHeight: sizes.minTouch, paddingHorizontal: 14, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6 },
   addLabel: { fontSize: 14, fontWeight: '700' },
 });

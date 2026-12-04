@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -139,16 +139,6 @@ const Section: FC<{ title: string; children: ReactNode }> = ({ title, children }
   );
 };
 
-export const SettingsLoading: FC = () => {
-  const { colors } = useTheme();
-
-  return (
-    <Screen title="設定">
-      <ActivityIndicator color={colors.accent} style={styles.loading} />
-    </Screen>
-  );
-};
-
 const styles = StyleSheet.create({
   content: { gap: 16, paddingBottom: 32 },
   section: { gap: 8 },
@@ -157,5 +147,4 @@ const styles = StyleSheet.create({
   error: { fontSize: 13, lineHeight: 20 },
   notice: { borderRadius: sizes.radius.input, padding: 14 },
   noticeText: { fontSize: 13, lineHeight: 20 },
-  loading: { marginTop: 48 },
 });

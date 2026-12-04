@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AmountEditor, type EditorItem } from '@/components/AmountEditor';
 import { FeedButton } from '@/components/FeedButton';
@@ -148,15 +148,6 @@ export const HomePresenter: FC<Props> = ({
   );
 };
 
-export const HomeLoading: FC = () => {
-  const { colors } = useTheme();
-  return (
-    <Screen title="ゴクゴク" titleIcon={<MascotMark />} background={<HeaderWave />}>
-      <ActivityIndicator color={colors.accent} style={styles.loading} />
-    </Screen>
-  );
-};
-
 const styles = StyleSheet.create({
   offline: { padding: 12, borderRadius: 16, marginBottom: 12, gap: 2 },
   offlineTitle: { fontSize: 14, fontWeight: '700' },
@@ -170,5 +161,4 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 12 },
   manyRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   manyButton: { width: 112, flexDirection: 'row' },
-  loading: { marginTop: 48 },
 });

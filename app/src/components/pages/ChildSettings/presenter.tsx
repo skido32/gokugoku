@@ -134,16 +134,6 @@ export const ChildSettingsPresenter: FC<Props> = ({
   );
 };
 
-export const ChildSettingsLoading: FC = () => {
-  const { colors } = useTheme();
-
-  return (
-    <View style={[styles.loading, { backgroundColor: colors.background }]}>
-      <ActivityIndicator color={colors.accent} />
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
   header: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { flex: 1, fontFamily: fonts.roundedBold, fontSize: 20 },
@@ -153,5 +143,4 @@ const styles = StyleSheet.create({
   delete: { minHeight: sizes.button, alignItems: 'center', justifyContent: 'center' },
   deleteLabel: { fontSize: 16, fontWeight: '700' },
   pressed: { opacity: 0.6 },
-  loading: { flex: 1, justifyContent: 'center' },
 });
