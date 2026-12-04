@@ -1,0 +1,61 @@
+import type { FC } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+import { BackButton } from '@/components/BackButton';
+import { Button } from '@/components/Button';
+import { FormScreen } from '@/components/FormScreen';
+import { fonts, sizes } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+export type Invitation = { familyName: string; invitedBy: string | null; membersCount: number };
+
+export type ConfirmProps = {
+  invitation: Invitation;
+  joining: boolean;
+  onJoin: () => void;
+  error: string | null;
+  onBack: () => void;
+};
+
+export const ConfirmPresenter: FC<ConfirmProps> = ({ invitation, joining, onJoin, error, onBack }) => {
+  const { colors } = useTheme();
+  const inviter = invitation.invitedBy ?? '家族の方';
+
+  return (
+    <FormScreen footer={<Button label="この家族に参加する" onPress={onJoin} loading={joining} />}>
+      <View style={styles.header}>
+        <BackButton onPress={onBack} />
+      </View>
+      <View style={styles.intro}>
+        <Svg width={88} height={88} viewBox="0 0 64 64">
+          <Circle cx={32} cy={32} r={32} fill={colors.accentSoft} />
+          <Rect x={16} y={22} width={32} height={22} rx={4} fill="#FFFFFF" stroke="#E07D95" strokeWidth={2.5} />
+          <Path d="M17 24l15 11 15-11" fill="none" stroke="#E07D95" strokeWidth={2.5} strokeLinejoin="round" />
+        </Svg>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          {inviter}さんからの招待です
+        </Text>
+      </View>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.cardLabel, { color: colors.textMuted }]}>参加する家族</Text>
+        <Text style={[styles.familyName, { color: colors.text }]}>{invitation.familyName}</Text>
+        <Text style={[styles.members, { color: colors.textMuted }]}>いま {invitation.membersCount}人が参加しています</Text>
+      </View>
+      <Text style={[styles.help, { color: error ? colors.accent : colors.textMuted }]} accessibilityLiveRegion="polite">
+        {error ?? '参加すると、この家族の記録を見たり、付けたりできます'}
+      </Text>
+    </FormScreen>
+  );
+};
+
+const styles = StyleSheet.create({
+  header: { height: 64, justifyContent: 'center' },
+  intro: { gap: 10, alignItems: 'center', marginTop: 18 },
+  title: { fontFamily: fonts.roundedBold, fontSize: 22, lineHeight: 32, textAlign: 'center' },
+  help: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 14 },
+  card: { marginTop: 28, padding: 22, borderRadius: sizes.radius.card, borderWidth: 1, alignItems: 'center', gap: 6 },
+  cardLabel: { fontSize: 13, fontWeight: '700' },
+  familyName: { fontFamily: fonts.roundedBold, fontSize: 26, textAlign: 'center' },
+  members: { fontSize: 13 },
+});

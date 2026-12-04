@@ -1,15 +1,16 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { fonts, sizes } from '@/constants/theme';
+import { sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ChildRow } from './ChildRow';
 import type { ChildRowView, MemberRowView } from './hooks';
 import { LinkRow } from './LinkRow';
 import { MemberRow } from './MemberRow';
+import { Section } from './Section';
 import { SwitchRow } from './SwitchRow';
 
 type Props = {
@@ -125,25 +126,8 @@ export const SettingsPresenter: FC<Props> = ({
   );
 };
 
-// 見出しと、白い面にまとめた行
-const Section: FC<{ title: string; children: ReactNode }> = ({ title, children }) => {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textMuted }]}>
-        {title}
-      </Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>{children}</View>
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
   content: { gap: 16, paddingBottom: 32 },
-  section: { gap: 8 },
-  sectionTitle: { fontFamily: fonts.roundedBold, fontSize: 15, paddingHorizontal: 4 },
-  card: { borderRadius: sizes.radius.card, borderWidth: 1, overflow: 'hidden', paddingVertical: 4 },
   error: { fontSize: 13, lineHeight: 20 },
   notice: { borderRadius: sizes.radius.input, padding: 14 },
   noticeText: { fontSize: 13, lineHeight: 20 },
