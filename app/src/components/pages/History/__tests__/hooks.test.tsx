@@ -62,6 +62,39 @@ describe('useHistory', () => {
     expect(result.current.hasMore).toBe(false);
   });
 
+  it('子どもで絞り込むと、その子の記録だけを出す(「全員」の行も、その子の分だけ)', async () => {
+    const { result } = await renderHistory();
+    await act(() => result.current.onLoadMore());
+    await waitFor(() => expect(result.current.hasMore).toBe(false));
+
+    expect(result.current.filters?.map((filter) => filter.name)).toEqual(['すべて', 'あお', 'もも']);
+    expect(result.current.selectedChild).toBeNull();
+
+    await act(() => result.current.onSelectChild(MOMO.id));
+
+    const rows = result.current.sections.flatMap((section) => section.data);
+    expect(rows.map((row) => row.items.map((item) => `${item.name} ${item.detail}`))).toEqual([['もも 混合 40ml']]);
+    expect(result.current.selectedChild).toBe(MOMO.id);
+
+    await act(() => result.current.onSelectChild(null));
+
+    expect(result.current.sections.flatMap((section) => section.data)).toHaveLength(2);
+  });
+
+  it('選んでいた子がいなくなったら、「すべて」に戻す', async () => {
+    const { result } = await renderHistory();
+    await act(() => result.current.onSelectChild('gone'));
+
+    expect(result.current.selectedChild).toBeNull();
+    expect(result.current.sections.flatMap((section) => section.data)).toHaveLength(1);
+  });
+
+  it('子どもが1人なら、絞り込みを出さない', async () => {
+    const { result } = await renderHistory({ 'GET /v1/dashboard': [[200, dashboard({ server_time: new Date().toISOString(), children: [AO] })]] });
+
+    expect(result.current.filters).toBeNull();
+  });
+
   it('開くと、子ごとの今の値と、時刻を選べる範囲(今まで)を渡す', async () => {
     const { result } = await renderHistory();
 
