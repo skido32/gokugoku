@@ -545,6 +545,7 @@ app/                         # Expo(expo-router)。Node 24
     | `index.tsx` | hooks を呼び、結果を presenter に渡す(`Xxx`)。読み込み中・空のときに何を出すかも、ここで決める |
   - presenter が使ってよいフックは、**表示のためのものだけ**(`useTheme`、セーフエリアなど)。データや状態を扱うフックは hooks.ts に置く。
   - そのコンポーネントの中だけで使う子は、サブディレクトリに置く。複数の画面で使うものは `components/` の直下に置く。
+  - presenter.tsx の中に、別のコンポーネントを書かない(定数や、同じ JSX を何度か出すための小さな関数は置いてよい)。presenter.tsx が 150 行を超えたら、まとまり(入力の1項目、一覧の1行 など)ごとにサブディレクトリへ分ける。
   - 複数のコンポーネントで共有するロジック(`useDashboard` など)は `src/hooks/`、React に依存しない計算(経過時間など)は `src/lib/` に置き、hooks.ts から組み合わせる。
   - `StyleSheet` は presenter.tsx の末尾に置く。
   - `src/app/` の画面のファイルは、`components/pages/` のコンポーネントを `export { Home as default } from '@/components/pages/Home';` のように渡すだけにする。`_layout.tsx` は画面の構成(タブ、ガード、書体の読み込み)だけを持つ。
