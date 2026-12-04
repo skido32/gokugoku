@@ -1,10 +1,10 @@
 import type { FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { KindSegment } from '@/components/KindSegment';
 import { sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { FeedingKind } from '@/lib/api';
-import { FEEDING_KINDS, KIND_LABELS } from '@/lib/feeding';
 
 import type { RecordedBarView } from '../hooks';
 
@@ -56,28 +56,14 @@ export const RecordedBarPresenter: FC<RecordedBarProps> = ({ bar, onChangeKind, 
           {bar.kinds.map((item) => `${item.name} ${item.kind}`).join('・')}
         </Text>
       ) : (
-        <View style={styles.kindRow} accessibilityRole="radiogroup" accessibilityLabel="種類">
-          {FEEDING_KINDS.map((kind) => {
-            const selected = kind === bar.selectedKind;
-            return (
-              <Pressable
-                key={kind}
-                accessibilityRole="radio"
-                accessibilityState={{ selected, disabled: !bar.canChangeKind }}
-                disabled={!bar.canChangeKind || selected}
-                onPress={() => onChangeKind(kind)}
-                style={[
-                  styles.kind,
-                  selected
-                    ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                    : { backgroundColor: colors.surface, borderColor: colors.border },
-                  !bar.canChangeKind && !selected && styles.waiting,
-                ]}>
-                <Text maxFontSizeMultiplier={MAX_SCALE} style={[styles.kindLabel, { color: selected ? colors.onAccent : colors.text }]}>{KIND_LABELS[kind]}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <KindSegment
+          value={bar.selectedKind}
+          onChange={onChangeKind}
+          accessibilityLabel="種類"
+          compact
+          disabled={!bar.canChangeKind}
+          maxFontSizeMultiplier={MAX_SCALE}
+        />
       )}
     </View>
   );
@@ -92,8 +78,5 @@ const styles = StyleSheet.create({
   undoLabel: { fontSize: 15, fontWeight: '700' },
   notice: { fontSize: 14, fontWeight: '700', padding: 10, borderRadius: 12, overflow: 'hidden' },
   kinds: { fontSize: 14 },
-  kindRow: { flexDirection: 'row', gap: 8 },
-  kind: { flex: 1, minHeight: sizes.minTouch, borderRadius: sizes.radius.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  kindLabel: { fontSize: 15, fontWeight: '700' },
   waiting: { opacity: 0.5 },
 });
