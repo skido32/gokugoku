@@ -95,6 +95,69 @@ describe('useHistory', () => {
     expect(result.current.filters).toBeNull();
   });
 
+  describe('日ごとの回数', () => {
+    // 日本時間の正午(日の区切りから遠い時刻にする)
+    const noon = (day: number, hour = 12) => new Date(Date.UTC(2026, 10, day, hour - 9)).toISOString();
+    const DAYS = {
+      'GET /v1/feedings': [
+        [
+          200,
+          {
+            feedings: [
+              feeding({ id: 'a1', child_id: AO.id, fed_at: noon(28, 15), operation_id: 'both' }),
+              feeding({ id: 'm1', child_id: MOMO.id, fed_at: noon(28, 15), operation_id: 'both' }),
+              feeding({ id: 'a2', child_id: AO.id, fed_at: noon(28, 9) }),
+              feeding({ id: 'a3', child_id: AO.id, fed_at: noon(27, 20) }),
+            ],
+            cursor: 'next',
+          },
+        ],
+      ],
+      'GET /v1/feedings?cursor=next': [
+        [
+          200,
+          {
+            feedings: [feeding({ id: 'm2', child_id: MOMO.id, fed_at: noon(27, 8) }), feeding({ id: 'a4', child_id: AO.id, fed_at: noon(26) })],
+            cursor: null,
+          },
+        ],
+      ],
+    } satisfies Parameters<typeof serve>[0];
+    const counts = (sections: { title: string; counts: string | null }[]) => sections.map((section) => section.counts);
+
+    it('子どもごとに数え、「全員」の記録は子どもそれぞれに1回と数える。読み終わっていない日は出さない', async () => {
+      const { result } = await renderHistory(DAYS);
+
+      expect(counts(result.current.sections)).toEqual(['あお 2回・もも 1回', null]);
+
+      await act(() => result.current.onLoadMore());
+      await waitFor(() => expect(result.current.hasMore).toBe(false));
+
+      expect(counts(result.current.sections)).toEqual(['あお 2回・もも 1回', 'あお 1回・もも 1回', 'あお 1回・もも 0回']);
+    });
+
+    it('絞り込んでいれば、その子の回数だけを出す', async () => {
+      const { result } = await renderHistory(DAYS);
+      await act(() => result.current.onLoadMore());
+      await waitFor(() => expect(result.current.hasMore).toBe(false));
+
+      await act(() => result.current.onSelectChild(MOMO.id));
+
+      expect(counts(result.current.sections)).toEqual(['もも 1回', 'もも 1回']);
+    });
+
+    it('読み込んだ範囲より古い記録を足しても、途中までの日は数えない', async () => {
+      const { result } = await renderHistory(DAYS);
+      holdResponses('GET');
+
+      const late = feeding({ id: 'old', child_id: MOMO.id, fed_at: noon(20), operation_id: 'old' });
+      await act(() => result.current.onCreated(feedingResult('old', [late])));
+
+      await waitFor(() => expect(result.current.sections).toHaveLength(3));
+      expect(counts(result.current.sections)).toEqual(['あお 2回・もも 1回', null, null]);
+    });
+  });
+
   it('開くと、子ごとの今の値と、時刻を選べる範囲(今まで)を渡す', async () => {
     const { result } = await renderHistory();
 
