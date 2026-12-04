@@ -1,11 +1,10 @@
 import type { FC } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { sizes } from '@/constants/theme';
+import { KindSegment } from '@/components/KindSegment';
 import { useTheme } from '@/hooks/use-theme';
 import { frequentChoices } from '@/lib/amount';
 import type { FeedingKind } from '@/lib/api';
-import { FEEDING_KINDS, KIND_LABELS } from '@/lib/feeding';
 
 import type { Draft, EditorItem } from '../hooks';
 import { AmountChoices } from './AmountChoices';
@@ -46,24 +45,7 @@ export const ChildSectionPresenter: FC<ChildSectionProps> = ({
         </View>
       )}
 
-      <View style={styles.kinds} accessibilityRole="radiogroup" accessibilityLabel={`${item.childName}の種類`}>
-        {FEEDING_KINDS.map((kind) => {
-          const selected = kind === draft.kind;
-          return (
-            <Pressable
-              key={kind}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              onPress={() => onChangeKind(id, kind)}
-              style={[
-                styles.kind,
-                selected ? { backgroundColor: colors.accent, borderColor: colors.accent } : { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}>
-              <Text style={[styles.kindLabel, { color: selected ? colors.onAccent : colors.text }]}>{KIND_LABELS[kind]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <KindSegment value={draft.kind} onChange={(kind) => onChangeKind(id, kind)} accessibilityLabel={`${item.childName}の種類`} />
       {draft.kind === 'mixed' && <Text style={[styles.hint, { color: colors.textMuted }]}>母乳のあとに、ミルクを足すとき</Text>}
 
       {draft.kind === 'breast' ? (
@@ -96,9 +78,6 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: 7 },
   name: { fontSize: 18, fontWeight: '700' },
-  kinds: { flexDirection: 'row', gap: 8 },
-  kind: { flex: 1, minHeight: sizes.button, borderRadius: sizes.radius.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  kindLabel: { fontSize: 16, fontWeight: '700' },
   hint: { fontSize: 13 },
   label: { fontSize: 14, fontWeight: '700', marginTop: 4 },
 });
