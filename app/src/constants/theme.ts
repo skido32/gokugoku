@@ -17,6 +17,7 @@ export const palette = {
     border: '#EADBD0',
     notice: '#FFF1D6',
     onNotice: '#5E400E',
+    online: '#5DAE84', // 「共有中」の点
   },
   dark: {
     background: '#2A211F', // ココア
@@ -33,6 +34,7 @@ export const palette = {
     border: '#4E3F3B',
     notice: '#4A3A1E',
     onNotice: '#FFE3B0',
+    online: '#7CC49C',
   },
 } as const;
 

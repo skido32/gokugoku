@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
+import { useFamily } from '@/hooks/use-family';
 import { POLL_INTERVAL, useDashboard } from '@/hooks/use-dashboard';
 import { useFeed } from '@/hooks/use-feed';
 import { useIdle } from '@/hooks/use-idle';
@@ -56,6 +57,14 @@ const detail = (feeding: Pick<Feeding, 'kind' | 'amount_ml'>) =>
 
 const togetherLabel = (count: number) => (count === 2 ? 'ふたり' : 'みんな');
 
+// 「パパ・ママで共有中」。2人なら呼び名、3人以上(または呼び名がない人がいる)なら人数。1人なら出さない
+export function sharingLabel(members: { user: { name: string | null } }[]): string | null {
+  if (members.length < 2) return null;
+  const names = members.map((member) => member.user.name);
+  if (members.length === 2 && names.every((name) => name)) return `${names.join('・')}で共有中`;
+  return `${members.length}人で共有中`;
+}
+
 // ホーム(ui-brief.md 5.1)。子どもごとの経過時間と記録ボタン、「全員」ボタン、直近24時間の記録
 export const useHome = () => {
   const { me } = useSession();
@@ -72,6 +81,8 @@ export const useHome = () => {
   const [editing, setEditing] = useState<{ clientRequestId: string; session: number } | null>(null);
   const now = useNow(offset, `${polling}:${overlay.feeds.length}`);
   const { settings } = useDeviceSettings();
+  // 家族のメンバー(「共有中」の表示だけに使う。取れなくてもホームは出す)
+  const family = useFamily();
 
   // 操作に戻った・前面に戻ったら、すぐに取り直す(止めていた間の変化を出す)
   const { refetch, dataUpdatedAt } = query;
@@ -155,6 +166,7 @@ export const useHome = () => {
   return {
     status: 'ready' as const,
     familyName: me.family?.name ?? '',
+    sharing: family.data ? sharingLabel(family.data.members) : null,
     offline: offline ? { pending: unsentIds !== '' } : null,
     onShowAll: () => router.navigate('/history'), // 「すべて見る」で履歴のタブへ
     layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
