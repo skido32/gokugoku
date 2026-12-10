@@ -1,7 +1,8 @@
 # Fly.io の設定(docs/design.md 8章)。手順は README の「デプロイ」を参照。
 app = "gokugoku-api"
 # Neon と同じ地域に置く。DB への問い合わせは1リクエストで何度も往復するため
-primary_region = "nrt"
+# (Neon には東京の地域がないため、シンガポール)
+primary_region = "sin"
 
 [build]
   dockerfile = "Dockerfile"
