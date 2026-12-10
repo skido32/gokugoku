@@ -653,7 +653,7 @@ app/                         # Expo(expo-router)。Node 24
 | 項目 | 方針 |
 |---|---|
 | 環境 | 開発(Docker Compose + Expo の開発ビルド)、本番(Fly.io + Neon) |
-| 本番の構成(第一候補) | api を Fly.io(Docker、東京)で動かし、PostgreSQL は Neon の無料プランを使う。web(静的)は Cloudflare Pages に置く。アプリは EAS Build で作り、TestFlight / 内部テストで配る。**Neon の東京リージョンの有無、Fly の東京の料金を確認したうえで、週3のデプロイ前に最終決定する** |
+| 本番の構成 | api を Fly.io(Docker、シンガポール `sin`)で動かし、PostgreSQL は Neon の無料プラン(AWS シンガポール `aws-ap-southeast-1`)を使う。Neon には東京の地域がないため、DB と同じ地域に api を置く(1リクエストで DB と何度も往復するため、api と DB の距離を縮めるほうが速い)。web(静的)は Cloudflare Pages に置く。アプリは EAS Build で作り、TestFlight / 内部テストで配る |
 | 本番DBの前提 | アプリは Neon の接続プーラー(PgBouncer のトランザクションモード)経由で `DATABASE_URL` に接続し、`prepared_statements: false` にする。マイグレーションは advisory lock を使うため、直接接続(`DIRECT_DATABASE_URL`)で流す。本番のDBは primary の1つだけで、cache・cable・queue の別DBは使わない(Solid Cache / Queue / Cable、Action Mailer、Active Job は外した) |
 | 設定 | 環境変数で注入。秘匿情報は、ホスティングの Secrets に置く |
 | マイグレーション | デプロイのたびに、Fly の `release_command`(`bin/release`)で1回だけ流す。サーバーの起動では流さない(止まったマシンが起きるたびに流すと、起動が遅くなり、DB も起こすため)。破壊的変更は2段階で行う |
@@ -684,7 +684,7 @@ spec.md の未決事項に加えて、設計上の論点:
 | 2 | テストは RSpec か Minitest か | **決定**: Rails 標準の Minitest |
 | 3 | アプリの E2E テスト(Maestro など)をどこまで入れるか | MVP では単体テストのみ。主要フローが固まったら検討 |
 | 4 | OpenAPI をコードから生成するか、手書きか | rswag などによる生成を検討 |
-| 5 | 本番のホスティング | 第一候補は Fly.io + Neon(無料)。週3のデプロイ前に、地域と料金を確認して最終決定 |
+| 5 | 本番のホスティング | **決定**: Fly.io(Free プラン、512MB を1台、使わない間は止める)+ Neon(無料)。地域はどちらもシンガポール(8章) |
 | 6 | DB(Neon 無料)のスリープへの対処 | **決定**: 画面を開いたときのDB先読み、楽観的更新、冪等な再送で吸収する。**週1〜2で、停止後の最初の応答時間を実測**し、許容できなければ有料プラン(常時起動)へ切り替える |
 | 7 | 記録がない家族の古いデータの扱い | **決定**: 1日1回の掃除で、記録が止まった家族の古い記録も消す(ADR 0004) |
 | 8 | オーナーが端末を失ったとき | メンバーはオーナーを外せないため、古いオーナーが家族に残り続ける。一定期間使われていないオーナーを、メンバーが外せるようにするかを、後で検討 |
