@@ -1,0 +1,10 @@
+#!/bin/bash -e
+
+# デプロイの前に、一時的なマシンで1回だけ動かす(fly.toml の release_command)。
+# マイグレーションは、Neon の接続プーラーではなく直接接続で流す。
+# プーラー(PgBouncer のトランザクションモード)では、マイグレーションの advisory lock が使えないため。
+if [ -n "${DIRECT_DATABASE_URL}" ]; then
+  export DATABASE_URL="${DIRECT_DATABASE_URL}"
+fi
+
+./bin/rails db:prepare
