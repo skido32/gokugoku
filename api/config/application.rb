@@ -26,7 +26,7 @@ module Api
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks middleware])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -40,6 +40,12 @@ module Api
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Fly の上でだけ、X-Forwarded-For の一番右(アプリの入口のアドレス)を取り除く(design.md 8章)
+    if ENV["FLY_APP_NAME"].present?
+      require_relative "../lib/middleware/fly_forwarded_for"
+      config.middleware.insert_before ActionDispatch::RemoteIp, FlyForwardedFor
+    end
 
     # 主キーは UUID v4(design.md 2.2)
     config.generators do |g|
