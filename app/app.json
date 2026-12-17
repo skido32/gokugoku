@@ -44,6 +44,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "68cb4472-e8df-40b5-ade9-3cda5f01708f"
+      }
+    },
+    "owner": "skido32"
   }
 }
