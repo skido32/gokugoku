@@ -1,4 +1,4 @@
-import { emptyOverlay, groupRows, lastFeedings, mergeFeedings, type LocalFeed, type Overlay } from '@/lib/home-view';
+import { emptyOverlay, groupRows, lastFeedings, markSeen, mergeFeedings, type LocalFeed, type Overlay } from '@/lib/home-view';
 import { AO, ME, MOMO, dashboard, feeding, feedingResult } from '@/test/fixtures';
 
 const local = (overrides: Partial<LocalFeed> = {}): LocalFeed => ({
@@ -7,6 +7,7 @@ const local = (overrides: Partial<LocalFeed> = {}): LocalFeed => ({
   fedAt: '2026-11-30T10:00:00Z',
   status: 'sending',
   result: null,
+  seen: false,
   ...overrides,
 });
 
@@ -33,6 +34,19 @@ describe('ホームの記録(サーバーとこの端末の操作を重ねる)',
     expect(mergeFeedings(dashboard(), overlay({ feeds: [sent] }), ME).map((entry) => entry.id)).toEqual(['f1']);
     const polled = mergeFeedings(dashboard({ recent_feedings: [created] }), overlay({ feeds: [sent] }), ME);
     expect(polled.map((entry) => [entry.id, entry.clientRequestId])).toEqual([['f1', 'r1']]);
+  });
+
+  it('ポーリングに一度現れた記録は、その後ポーリングから消えたら出さない(履歴で削除された)', () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: '2026-11-30T10:00:00Z', operation_id: 'op1' });
+    const sent = local({ childIds: [AO.id], status: 'sent', result: feedingResult('op1', [created]) });
+    const before = overlay({ feeds: [sent] });
+
+    expect(markSeen(before, dashboard())).toBe(before); // まだ現れていない
+    const seen = markSeen(before, dashboard({ recent_feedings: [created, older] }));
+    expect(seen.feeds[0].seen).toBe(true);
+    expect(markSeen(seen, dashboard({ recent_feedings: [created] }))).toBe(seen); // 変わらなければ同じもの
+
+    expect(mergeFeedings(dashboard({ recent_feedings: [older] }), seen, ME).map((entry) => entry.id)).toEqual(['f0']);
   });
 
   it('取り消した操作は、ポーリングにまだ残っていても出さない', () => {

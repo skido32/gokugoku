@@ -138,6 +138,25 @@ describe('useHome', () => {
     expect(ready(result.current).childViews[0].elapsed).toBeNull();
   });
 
+  it('押した記録が、ホームに現れた後に履歴で削除されたら、ホームからも消す', async () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
+    // 初め(記録なし)→ 記録した後(現れる)→ 履歴で削除した後(消える)
+    const { result, queryClient } = await renderHome(dashboard(), {
+      'GET /v1/dashboard': [[200, dashboard()], [200, dashboard({ recent_feedings: [created] })], [200, dashboard()]],
+      'POST /v1/feedings': [[201, feedingResult('op1', [created])]],
+    });
+
+    await act(async () => ready(result.current).onFeed(AO.id));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/v1/dashboard'))).toHaveLength(2));
+    expect(ready(result.current).rows).toHaveLength(1);
+
+    // 履歴の削除は、ホームの内容を取り直させる
+    await act(async () => queryClient.invalidateQueries({ queryKey: dashboardKeys.all }));
+
+    await waitFor(() => expect(ready(result.current).rows).toEqual([]));
+    expect(ready(result.current).childViews[0].elapsed).toBeNull();
+  });
+
   describe('「押したら量の入力を開く」(F-FEED-12)', () => {
     const created = () => feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
 
