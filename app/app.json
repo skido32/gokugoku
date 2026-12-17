@@ -8,9 +8,14 @@
     "scheme": "gokugoku",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.skido32.gokugoku",
+      "icon": "./assets/expo.icon",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.skido32.gokugoku",
       "adaptiveIcon": {
         "backgroundColor": "#FBF5EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -39,6 +44,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "68cb4472-e8df-40b5-ade9-3cda5f01708f"
+      }
+    },
+    "owner": "skido32"
   }
 }
