@@ -121,7 +121,8 @@ export function groupRows(entries: FeedEntry[]): FeedRow[] {
       row.items.push(item);
     } else {
       rows.set(entry.operation_id, {
-        key: entry.operation_id,
+        // 端末で押した記録は、送る前後で同じキーにする(送り終えた瞬間に、行が出し直しにならないように)
+        key: entry.clientRequestId ?? entry.operation_id,
         fedAt: entry.fed_at,
         status: entry.status,
         clientRequestId: entry.clientRequestId,

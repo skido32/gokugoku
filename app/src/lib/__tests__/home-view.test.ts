@@ -36,6 +36,17 @@ describe('ホームの記録(サーバーとこの端末の操作を重ねる)',
     expect(polled.map((entry) => [entry.id, entry.clientRequestId])).toEqual([['f1', 'r1']]);
   });
 
+  it('端末で押した記録の行は、送る前・応答が届いた後・ポーリングに現れた後で、同じキーにする', () => {
+    const created = feeding({ id: 'f1', child_id: AO.id, fed_at: '2026-11-30T10:00:00Z', operation_id: 'op1' });
+    const sending = local({ childIds: [AO.id] });
+    const sent = { ...sending, status: 'sent' as const, result: feedingResult('op1', [created]) };
+    const keyOf = (board: ReturnType<typeof dashboard>, feed: LocalFeed) => groupRows(mergeFeedings(board, overlay({ feeds: [feed] }), ME))[0].key;
+
+    expect(keyOf(dashboard(), sending)).toBe('r1');
+    expect(keyOf(dashboard(), sent)).toBe('r1');
+    expect(keyOf(dashboard({ recent_feedings: [created] }), { ...sent, seen: true })).toBe('r1');
+  });
+
   it('ポーリングに一度現れた記録は、その後ポーリングから消えたら出さない(履歴で削除された)', () => {
     const created = feeding({ id: 'f1', child_id: AO.id, fed_at: '2026-11-30T10:00:00Z', operation_id: 'op1' });
     const sent = local({ childIds: [AO.id], status: 'sent', result: feedingResult('op1', [created]) });
