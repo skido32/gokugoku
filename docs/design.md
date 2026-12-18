@@ -665,7 +665,7 @@ app/                         # Expo(expo-router)。Node 24
 | 本番DBの前提 | アプリは Neon の接続プーラー(PgBouncer のトランザクションモード)経由で `DATABASE_URL` に接続し、`prepared_statements: false` にする。マイグレーションは advisory lock を使うため、直接接続(`DIRECT_DATABASE_URL`)で流す。本番のDBは primary の1つだけで、cache・cable・queue の別DBは使わない(Solid Cache / Queue / Cable、Action Mailer、Active Job は外した) |
 | 設定 | 環境変数で注入。秘匿情報は、ホスティングの Secrets に置く |
 | マイグレーション | デプロイのたびに、Fly の `release_command`(`bin/release`)で1回だけ流す。サーバーの起動では流さない(止まったマシンが起きるたびに流すと、起動が遅くなり、DB も起こすため)。破壊的変更は2段階で行う |
-| API のマシン | 1台(回数制限をメモリに持つため。4.7)。使われていない間は `suspend` で止め、リクエストで起こす。`/up` は DB に触れないため、ヘルスチェックで DB は起きない |
+| API のマシン | 1台(回数制限をメモリに持つため。4.7)。使われていない間は `suspend` で止め、リクエストで起こす。`/up` は DB に触れないため、ヘルスチェックで DB は起きない。止まる間に Neon が DB の接続を切るため、60秒使われなかった接続はプールから閉じ(`idle_timeout`)、切れた接続には5秒で見切りをつける(`tcp_user_timeout`)。そうしないと、起きた後の最初のリクエストが約15分止まる(ADR 0005) |
 | 利用者の IP | Fly のプロキシが付ける `X-Forwarded-For` の一番右は、利用者ではなく、アプリ自身の入口のアドレス(共有 IPv4 か専用 IPv6)になる(Fly のドキュメントで保証されている)。Rails の既定の信頼するプロキシはプライベートアドレスだけなので、そのままでは入口のアドレスを利用者の IP と取り違える(初回のデプロイで確認した)。そこで Fly の上(`FLY_APP_NAME` がある)でだけ、`ActionDispatch::RemoteIp` の前で一番右の1つを取り除く。残りの一番右は Fly が付けた利用者の IP なので、利用者が `X-Forwarded-For` に偽の IP を入れても選ばれない。デプロイ後に、ログの `Started ... for <IP>` が利用者の IP になっていることを確かめる |
 | バックアップ | Neon の無料プランで復元できるのは6時間まで(要確認)。**定期的なダンプ(`pg_dump`)を、GitHub Actions で取り、別の場所へ保管する**。保管期間は90日以内とする。復元手順を README に残し、実際に復元を試す |
 | 定期実行 | GitHub Actions の定期実行(1日1回)で、バックアップの後に `bin/rails maintenance:cleanup` を動かす(ADR 0004)。最後に成功した日時を監視する |
