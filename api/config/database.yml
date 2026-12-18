@@ -71,3 +71,9 @@ production:
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   url: <%= ENV["DATABASE_URL"] %>
   prepared_statements: false
+  # マシンは使われない間 suspend で止まり、その間に Neon が接続を切る(ADR 0005)。
+  # 使われなくなった接続は、止まる前に閉じておく(60秒。プールの掃除は20秒ごと)
+  idle_timeout: 60
+  # 掃除が間に合わず切れた接続を使っても、返事を5秒待ったら諦めて接続し直す
+  # (既定では Linux が約15分送り直し続け、リクエストが止まる)
+  tcp_user_timeout: 5000
