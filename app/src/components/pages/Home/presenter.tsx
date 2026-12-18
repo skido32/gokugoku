@@ -89,20 +89,24 @@ export const HomePresenter: FC<Props> = ({
         </ScrollView>
 
         <View style={styles.bottom}>
-          {(recordedBar || error) && (
-            <View style={styles.overlay}>
-              {error && (
-                <Pressable accessibilityRole="button" accessibilityHint="閉じる" onPress={onDismissError}>
-                  <Text maxFontSizeMultiplier={1.4} style={[styles.error, { backgroundColor: colors.notice, color: colors.onNotice }]} accessibilityLiveRegion="polite">
-                    {error}
-                  </Text>
-                </Pressable>
-              )}
-              {recordedBar && <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} onEdit={onOpenEditor} />}
-            </View>
-          )}
+          {/* 帯の位置の基準は、余白のない箱にする。React Native は bottom の % を余白を除いた高さで測るので、
+              余白のある箱を基準にすると、その分だけ帯が下がってボタンに重なる */}
+          <View>
+            {(recordedBar || error) && (
+              <View style={styles.overlay}>
+                {error && (
+                  <Pressable accessibilityRole="button" accessibilityHint="閉じる" onPress={onDismissError}>
+                    <Text maxFontSizeMultiplier={1.4} style={[styles.error, { backgroundColor: colors.notice, color: colors.onNotice }]} accessibilityLiveRegion="polite">
+                      {error}
+                    </Text>
+                  </Pressable>
+                )}
+                {recordedBar && <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} onEdit={onOpenEditor} />}
+              </View>
+            )}
 
-          <FeedButtons layout={layout} childViews={childViews} allButton={allButton} onFeed={onFeed} onFeedAll={onFeedAll} />
+            <FeedButtons layout={layout} childViews={childViews} allButton={allButton} onFeed={onFeed} onFeedAll={onFeedAll} />
+          </View>
         </View>
       </View>
       {editor && <AmountEditor key={editor.key} title={editor.title} items={editor.items} onSave={onSaveEditor} onClose={onCloseEditor} />}
@@ -115,6 +119,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 16 },
   cards: { flexDirection: 'row', gap: 12 },
   bottom: { gap: 10, paddingTop: 8, paddingBottom: 12 },
-  overlay: { position: 'absolute', left: 0, right: 0, bottom: '100%', gap: 8, paddingBottom: 8 },
+  overlay: { position: 'absolute', left: 0, right: 0, bottom: '100%', gap: 8, paddingBottom: 16 },
   error: { fontSize: 14, fontWeight: '700', padding: 12, borderRadius: 14, overflow: 'hidden' },
 });
