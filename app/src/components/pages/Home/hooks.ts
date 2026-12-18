@@ -74,7 +74,7 @@ export const useHome = () => {
   const polling = appActive && focused && !idle;
   const query = useDashboard(polling);
   const offset = query.data?.offset ?? 0;
-  const { overlay, error, clearError, feed, resend, undo, edit } = useFeed({ offset });
+  const { overlay, error, clearError, observe, feed, resend, undo, edit } = useFeed({ offset });
   const [recorded, setRecorded] = useState<{ clientRequestId: string; warnings: DuplicateWarning[] } | null>(null);
   const [cooling, setCooling] = useState<ReadonlySet<string>>(new Set());
   // 量・種類の入力を開いている操作。開くたびに番号を変え、入力を作り直す
@@ -101,6 +101,12 @@ export const useHome = () => {
     handledUpdate.current = dataUpdatedAt;
     unsentIds.split(',').filter(Boolean).forEach(resend);
   }, [dataUpdatedAt, unsentIds, resend]);
+
+  // 押した記録がポーリングに現れたら、以後はサーバーの内容に従う(履歴で削除されたら、ホームからも消す)
+  const polled = query.data?.dashboard;
+  useEffect(() => {
+    if (polled) observe(polled);
+  }, [polled, observe]);
 
   // 取り直しが通信の失敗で止まっている間は、ホームの上に知らせる(端末の通信状態ではなく、API に届くかで決める)
   const offline = query.failureReason instanceof NetworkError;

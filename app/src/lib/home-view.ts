@@ -12,6 +12,7 @@ export type LocalFeed = {
   fedAt: string;
   status: SendStatus;
   result: FeedingResult | null;
+  seen: boolean; // ポーリングに一度現れた。以後はサーバーの内容に従い、重ねない(削除・24時間を過ぎた記録を戻さない)
 };
 
 export type Overlay = {
@@ -25,6 +26,14 @@ export type FeedingEdit = { kind: FeedingKind; amount_ml?: number | null }; // a
 export type FeedEntry = Feeding & { status: SendStatus; clientRequestId: string | null };
 
 export const emptyOverlay: Overlay = { feeds: [], undone: new Set(), edits: {} };
+
+// ポーリングに現れた記録に印を付ける。変わらなければ、同じ overlay を返す(再描画しない)
+export function markSeen(overlay: Overlay, dashboard: Dashboard): Overlay {
+  const polled = new Set(dashboard.recent_feedings.map((feeding) => feeding.id));
+  const appeared = (feed: LocalFeed) => !feed.seen && !!feed.result?.feedings.some((feeding) => polled.has(feeding.id));
+  if (!overlay.feeds.some(appeared)) return overlay;
+  return { ...overlay, feeds: overlay.feeds.map((feed) => (appeared(feed) ? { ...feed, seen: true } : feed)) };
+}
 
 export function mergeFeedings(dashboard: Dashboard, overlay: Overlay, me: { id: string; name: string | null }): FeedEntry[] {
   const undoneOperations = new Set(
@@ -43,6 +52,7 @@ export function mergeFeedings(dashboard: Dashboard, overlay: Overlay, me: { id: 
   for (const feed of overlay.feeds) {
     if (overlay.undone.has(feed.clientRequestId)) continue;
     if (feed.result) {
+      if (feed.seen) continue;
       // 応答は届いたが、まだポーリングに現れていない記録
       for (const feeding of feed.result.feedings) {
         if (!known.has(feeding.id)) entries.push({ ...feeding, status: 'sent', clientRequestId: feed.clientRequestId });

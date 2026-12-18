@@ -4,8 +4,8 @@ import { useRef, useState } from 'react';
 
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { requireToken } from '@/hooks/use-session';
-import { api, type FeedingResult } from '@/lib/api';
-import { emptyOverlay, type FeedingEdit, type LocalFeed, type Overlay } from '@/lib/home-view';
+import { api, type Dashboard, type FeedingResult } from '@/lib/api';
+import { emptyOverlay, markSeen, type FeedingEdit, type LocalFeed, type Overlay } from '@/lib/home-view';
 import { isRetryable, withRetry } from '@/lib/retry';
 
 // 授乳の記録・取り消し・種類の変更(F-FEED-1〜11)。
@@ -58,6 +58,9 @@ export function useFeed({ offset }: { offset: number }) {
     error,
     clearError: () => setError(null),
 
+    // ポーリングの内容を受け取る。現れた記録は、以後サーバーの内容に任せる
+    observe: (dashboard: Dashboard) => setOverlay((current) => markSeen(current, dashboard)),
+
     // 記録する。時刻は、押した瞬間(サーバーの時刻に合わせた端末の時刻。F-FEED-2)
     feed: (childIds: string[]) => {
       const feed: LocalFeed = {
@@ -66,6 +69,7 @@ export function useFeed({ offset }: { offset: number }) {
         fedAt: new Date(Date.now() + offset).toISOString(),
         status: 'sending',
         result: null,
+        seen: false,
       };
       setOverlay((current) => ({ ...current, feeds: [...current.feeds, feed] }));
       return { clientRequestId: feed.clientRequestId, result: send(feed) };
