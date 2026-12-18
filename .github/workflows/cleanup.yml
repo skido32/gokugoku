@@ -1,0 +1,49 @@
+# 保持期間を過ぎたデータを、1日1回消す(ADR 0004、design.md 4.10)。
+# 本番と同じイメージで Fly の一時的なマシンを作り、bin/rails maintenance:cleanup を動かして、終わったら消す。
+# DB の接続先は Fly の secrets にあるため、GitHub には Fly のデプロイ用トークンだけを置く。
+name: Daily cleanup
+
+on:
+  schedule:
+    - cron: "30 18 * * *" # 毎日 03:30(日本時間)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    # トークンは Environment production に置き、main からだけ使えるようにする
+    environment: production
+    timeout-minutes: 15
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: gokugoku-api
+    steps:
+      # 本番のトークンを渡すため、版はコミットで固定する
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - name: Run maintenance:cleanup on a temporary machine
+        run: |
+          set -euo pipefail
+          image=$(flyctl image show -a "$APP" --json | jq -r '.[0] | "\(.Registry)/\(.Repository):\(.Tag)"')
+          echo "image: $image"
+          # サービス(ポート)を付けないので、利用者のリクエストは届かない
+          out=$(flyctl machine run "$image" -a "$APP" --region sin --restart no \
+            --vm-size shared-cpu-1x --vm-memory 512 --detach \
+            -- bin/rails maintenance:cleanup)
+          echo "$out"
+          id=$(echo "$out" | grep -oE 'Machine ID: [0-9a-f]+' | awk '{print $3}')
+          trap 'flyctl machine destroy "$id" -a "$APP" --force' EXIT
+          flyctl machine wait "$id" -a "$APP" --state stopped --wait-timeout 10m
+          # 消した件数をここにも出す(ログは数秒遅れて届く)
+          sleep 5
+          flyctl logs -a "$APP" -i "$id" --no-tail | grep -F 'maintenance:cleanup' || true
+          # 終了コードが 0 のときは、exit_code の項目自体が出ない。終わった記録がなければ null で失敗にする
+          code=$(flyctl machine status "$id" -a "$APP" --json \
+            | jq '[.events[] | select(.type == "exit") | .request.exit_event.exit_code // 0] | first')
+          echo "exit code: $code"
+          test "$code" = 0
