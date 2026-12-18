@@ -78,4 +78,20 @@ curl https://gokugoku-api.fly.dev/up
 fly logs                                # Started ... for <IP> が自分の IP か確かめる
 ```
 
+### 毎日の掃除
+保持期間を過ぎたデータは、GitHub Actions(`.github/workflows/cleanup.yml`)が毎日 03:30 に消します(ADR 0004)。Fly の一時的なマシンで `bin/rails maintenance:cleanup` を動かし、終わったらマシンを消します。
+
+初回だけ(トークンは画面やチャットに出さず、そのまま GitHub に渡す):
+```sh
+# Environment production を作り、main からだけ使えるようにする
+gh api -X PUT repos/{owner}/{repo}/environments/production \
+  -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST repos/{owner}/{repo}/environments/production/deployment-branch-policies -f name=main
+# このアプリ専用のデプロイ用トークン(1年で切れる。切れたら作り直す)
+fly tokens create deploy -a gokugoku-api -x 8760h | gh secret set FLY_API_TOKEN --env production
+```
+
+手で動かすときは、Actions の「Daily cleanup」から Run workflow を押します。
+
 コミットのルールは [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
