@@ -76,4 +76,12 @@ describe('requestIfChanged(ポーリング)', () => {
     await expect(requestIfChanged('/v1/dashboard', { token: 't', etag: null })).resolves.toEqual({ data: { ok: true }, etag: 'W/"new"' });
     expect(fetchMock.mock.calls[0][1].headers['If-None-Match']).toBeUndefined();
   });
+
+  it('送った ETag と同じ ETag の 200(iOS が 304 を、保存していた前回の応答に置き換えたもの)は、304 と同じに null を返す', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ server_time: '2026-12-19T06:15:00Z' }), { status: 200, headers: { ETag: 'W/"abc"' } }),
+    );
+
+    await expect(requestIfChanged('/v1/dashboard', { token: 't', etag: 'W/"abc"' })).resolves.toBeNull();
+  });
 });
