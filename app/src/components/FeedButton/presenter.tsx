@@ -1,8 +1,10 @@
 import type { FC, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import type { AnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { fonts, sizes } from '@/constants/theme';
+import { AnimatedPressable } from '@/lib/motion';
 
 import { Bottle } from './Bottle';
 
@@ -17,6 +19,9 @@ export type FeedButtonProps = {
   icon?: ReactNode; // 既定は哺乳瓶
   cooling: boolean; // 押した直後(押せない)
   onPress: () => void;
+  pressStyle: AnimatedStyle<ViewStyle>; // 押している間の縮み(hooks.ts)
+  onPressIn: () => void;
+  onPressOut: () => void;
 };
 
 export const FeedButtonPresenter: FC<FeedButtonProps> = ({
@@ -30,18 +35,19 @@ export const FeedButtonPresenter: FC<FeedButtonProps> = ({
   icon,
   cooling,
   onPress,
+  pressStyle,
+  onPressIn,
+  onPressOut,
 }) => (
-  <Pressable
+  <AnimatedPressable
     accessibilityRole="button"
     accessibilityLabel={cooling ? `${accessibilityLabel}(記録しました)` : accessibilityLabel}
     accessibilityState={{ disabled: cooling }}
     disabled={cooling}
     onPress={onPress}
-    style={({ pressed }) => [
-      styles.button,
-      { minHeight: height, backgroundColor: fill, opacity: cooling ? 0.75 : 1 },
-      pressed && styles.pressed,
-    ]}>
+    onPressIn={onPressIn}
+    onPressOut={onPressOut}
+    style={[styles.button, { minHeight: height, backgroundColor: fill, opacity: cooling ? 0.75 : 1 }, pressStyle]}>
     <View style={[styles.content, stacked && styles.stacked]}>
       {cooling ? (
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
@@ -55,12 +61,11 @@ export const FeedButtonPresenter: FC<FeedButtonProps> = ({
         {!cooling && suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </Text>
     </View>
-  </Pressable>
+  </AnimatedPressable>
 );
 
 const styles = StyleSheet.create({
   button: { flex: 1, borderRadius: sizes.radius.button, alignItems: 'center', justifyContent: 'center', padding: 8 },
-  pressed: { transform: [{ scale: 0.97 }] },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   stacked: { flexDirection: 'column', gap: 2 },
   label: { fontFamily: fonts.roundedBold, fontSize: 18, textAlign: 'center' },
