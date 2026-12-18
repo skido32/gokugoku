@@ -90,8 +90,9 @@ export const HomePresenter: FC<Props> = ({
 
         <View style={styles.bottom}>
           {/* 帯の位置の基準は、余白のない箱にする。React Native は bottom の % を余白を除いた高さで測るので、
-              余白のある箱を基準にすると、その分だけ帯が下がってボタンに重なる */}
-          <View>
+              余白のある箱を基準にすると、その分だけ帯が下がってボタンに重なる。
+              ボタンの間隔(gap)もこの箱で付ける。FeedButtons は箱を作らずにボタンを並べるため */}
+          <View style={styles.buttons}>
             {(recordedBar || error) && (
               <View style={styles.overlay}>
                 {error && (
@@ -118,7 +119,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: 16 },
   cards: { flexDirection: 'row', gap: 12 },
-  bottom: { gap: 10, paddingTop: 8, paddingBottom: 12 },
+  bottom: { paddingTop: 8, paddingBottom: 12 },
+  buttons: { gap: 10 },
   overlay: { position: 'absolute', left: 0, right: 0, bottom: '100%', gap: 8, paddingBottom: 16 },
   error: { fontSize: 14, fontWeight: '700', padding: 12, borderRadius: 14, overflow: 'hidden' },
 });
