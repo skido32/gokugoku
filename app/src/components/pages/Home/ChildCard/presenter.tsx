@@ -1,9 +1,11 @@
 import type { FC } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { ChildFace } from '@/components/ChildFace';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { swapIn } from '@/lib/motion';
 import { elapsedParts } from '@/lib/time';
 
 import type { ChildView } from '../hooks';
@@ -25,8 +27,10 @@ export const ChildCardPresenter: FC<ChildCardProps> = ({ child, size }) => {
       {child.name}
     </Text>
   );
+  // 前回の記録が変わったら(押した・パートナーが記録した)、新しい表示を浮かび上がらせる。
+  // 「3分前」→「4分前」のような、時間がたっただけの変化では動かさない
   const elapsed = child.elapsed ? (
-    <>
+    <Animated.View key={child.lastKey} entering={swapIn}>
       <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, { color: colors.text }]}>
         {elapsedParts(child.elapsed).map((part, index) => (
           <Text
@@ -39,14 +43,14 @@ export const ChildCardPresenter: FC<ChildCardProps> = ({ child, size }) => {
       <Text numberOfLines={1} style={[styles.detail, { color: colors.textMuted }]}>
         {child.lastTime} {child.lastDetail}
       </Text>
-    </>
+    </Animated.View>
   ) : (
-    <>
+    <View>
       <Text maxFontSizeMultiplier={1.4} style={[styles.elapsed, styles.none, { color: colors.text }]}>
         記録なし
       </Text>
       <Text style={[styles.detail, { color: colors.textMuted }]}>まだ記録がありません</Text>
-    </>
+    </View>
   );
 
   return (

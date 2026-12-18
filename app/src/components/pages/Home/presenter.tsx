@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { AmountEditor, type EditorItem } from '@/components/AmountEditor';
 import { HeaderWave } from '@/components/HeaderWave';
@@ -77,48 +77,51 @@ export const HomePresenter: FC<Props> = ({
       titleIcon={<MascotMark />}
       background={<HeaderWave />}
       headerRight={sharing ? <SharingBadge label={sharing} /> : undefined}>
-      <View style={styles.root} onTouchStart={onTouch}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {offline && <OfflineNotice pending={offline.pending} />}
-          {layout !== 'many' && (
-            <View style={styles.cards}>
-              {childViews.map((child) => (
-                <ChildCard key={child.id} child={child} size={layout === 'one' ? 'large' : 'medium'} />
-              ))}
-            </View>
-          )}
-          <RecentList rows={rows} onResend={onResend} onShowAll={onShowAll} />
-        </ScrollView>
+      {/* 画面を開いたときは、カードや行を一斉に動かさない。その後に増えたものだけ動かす */}
+      <LayoutAnimationConfig skipEntering>
+        <View style={styles.root} onTouchStart={onTouch}>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            {offline && <OfflineNotice pending={offline.pending} />}
+            {layout !== 'many' && (
+              <View style={styles.cards}>
+                {childViews.map((child) => (
+                  <ChildCard key={child.id} child={child} size={layout === 'one' ? 'large' : 'medium'} />
+                ))}
+              </View>
+            )}
+            <RecentList rows={rows} onResend={onResend} onShowAll={onShowAll} />
+          </ScrollView>
 
-        <View style={styles.bottom}>
-          {/* 帯の位置の基準は、余白のない箱にする。React Native は bottom の % を余白を除いた高さで測るので、
-              余白のある箱を基準にすると、その分だけ帯が下がってボタンに重なる。
-              ボタンの間隔(gap)もこの箱で付ける。FeedButtons は箱を作らずにボタンを並べるため */}
-          <View style={styles.buttons}>
-            {/* 帯の箱は常に置き、帯ごとに出し入れの動きを付ける(箱ごと消すと、消える動きが見えないため)。
-                空の箱が下の画面のタップを奪わないよう、箱自身はタップを受けない */}
-            <View style={styles.overlay}>
-              {error && (
-                <Animated.View entering={appear} exiting={disappear}>
-                  <Pressable accessibilityRole="button" accessibilityHint="閉じる" onPress={onDismissError}>
-                    <Text maxFontSizeMultiplier={1.4} style={[styles.error, { backgroundColor: colors.notice, color: colors.onNotice }]} accessibilityLiveRegion="polite">
-                      {error}
-                    </Text>
-                  </Pressable>
-                </Animated.View>
-              )}
-              {recordedBar && (
-                <Animated.View entering={appear} exiting={disappear}>
-                  <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} onEdit={onOpenEditor} />
-                </Animated.View>
-              )}
-            </View>
+          <View style={styles.bottom}>
+            {/* 帯の位置の基準は、余白のない箱にする。React Native は bottom の % を余白を除いた高さで測るので、
+                余白のある箱を基準にすると、その分だけ帯が下がってボタンに重なる。
+                ボタンの間隔(gap)もこの箱で付ける。FeedButtons は箱を作らずにボタンを並べるため */}
+            <View style={styles.buttons}>
+              {/* 帯の箱は常に置き、帯ごとに出し入れの動きを付ける(箱ごと消すと、消える動きが見えないため)。
+                  空の箱が下の画面のタップを奪わないよう、箱自身はタップを受けない */}
+              <View style={styles.overlay}>
+                {error && (
+                  <Animated.View entering={appear} exiting={disappear}>
+                    <Pressable accessibilityRole="button" accessibilityHint="閉じる" onPress={onDismissError}>
+                      <Text maxFontSizeMultiplier={1.4} style={[styles.error, { backgroundColor: colors.notice, color: colors.onNotice }]} accessibilityLiveRegion="polite">
+                        {error}
+                      </Text>
+                    </Pressable>
+                  </Animated.View>
+                )}
+                {recordedBar && (
+                  <Animated.View entering={appear} exiting={disappear}>
+                    <RecordedBar bar={recordedBar} onChangeKind={onChangeKind} onUndo={onUndo} onEdit={onOpenEditor} />
+                  </Animated.View>
+                )}
+              </View>
 
-            <FeedButtons layout={layout} childViews={childViews} allButton={allButton} onFeed={onFeed} onFeedAll={onFeedAll} />
+              <FeedButtons layout={layout} childViews={childViews} allButton={allButton} onFeed={onFeed} onFeedAll={onFeedAll} />
+            </View>
           </View>
         </View>
-      </View>
-      {editor && <AmountEditor key={editor.key} title={editor.title} items={editor.items} onSave={onSaveEditor} onClose={onCloseEditor} />}
+        {editor && <AmountEditor key={editor.key} title={editor.title} items={editor.items} onSave={onSaveEditor} onClose={onCloseEditor} />}
+      </LayoutAnimationConfig>
     </Screen>
   );
 };

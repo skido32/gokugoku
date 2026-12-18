@@ -30,6 +30,7 @@ export type ChildView = {
   elapsed: string | null; // 記録がなければ null(「記録なし」)
   lastTime: string | null;
   lastDetail: string | null; // 「ミルク 120ml」
+  lastKey: string | null; // 前回の記録が変わったら、表示を入れ替える動きを付ける(送る前後で同じ)
   cooling: boolean;
 };
 
@@ -185,6 +186,7 @@ export const useHome = () => {
         elapsed: last ? elapsedLabel(last.fed_at, now) : null,
         lastTime: last ? clockLabel(last.fed_at, now) : null,
         lastDetail: last ? detail(last) : null,
+        lastKey: last ? (('clientRequestId' in last && last.clientRequestId) || last.id) : null,
         cooling: cooling.has(child.id),
       };
     }),
