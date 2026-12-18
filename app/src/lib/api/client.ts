@@ -61,14 +61,18 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return (json ?? undefined) as T;
 }
 
-// ETag つきの GET(ポーリング用)。変化がなければ(304)null を返す
+// ETag つきの GET(ポーリング用)。変化がなければ(304)null を返す。
+// iOS は 304 を、端末に保存した前回の応答(200)に置き換えて渡すことがある。中身は前回のままなので、
+// 送った ETag と同じ ETag の 200 も、変化なしとして扱う(design.md 3.3)
 export async function requestIfChanged<T>(
   path: string,
   { token, etag }: { token: string; etag: string | null },
 ): Promise<{ data: T; etag: string | null } | null> {
   const { response, json } = await send(path, { token, headers: etag ? { 'If-None-Match': etag } : {} });
   if (response.status === 304) return null;
-  return { data: json as T, etag: response.headers.get('ETag') };
+  const received = response.headers.get('ETag');
+  if (etag !== null && received === etag) return null;
+  return { data: json as T, etag: received };
 }
 
 export function isApiError(error: unknown, code?: string): error is ApiError {
