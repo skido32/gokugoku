@@ -1,9 +1,11 @@
 import type { FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { appear, disappear, reorder } from '@/lib/motion';
 
 import type { RowView } from '../hooks';
 
@@ -32,7 +34,7 @@ export const RecentListPresenter: FC<RecentListProps> = ({ rows, onResend, onSho
       </View>
       {rows.length === 0 && <Text style={[styles.empty, { color: colors.textMuted }]}>まだ記録がありません</Text>}
       {rows.map((row) => (
-        <View key={row.key} style={[styles.row, { borderBottomColor: colors.border }]}>
+        <Animated.View key={row.key} entering={appear} exiting={disappear} layout={reorder} style={[styles.row, { borderBottomColor: colors.border }]}>
           <Text style={[styles.time, { color: colors.text }]}>{row.time}</Text>
           <View style={styles.body}>
             {row.items.map((item) => (
@@ -60,7 +62,7 @@ export const RecentListPresenter: FC<RecentListProps> = ({ rows, onResend, onSho
               </Pressable>
             )}
           </View>
-        </View>
+        </Animated.View>
       ))}
     </View>
   );
