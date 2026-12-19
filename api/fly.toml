@@ -18,10 +18,11 @@ primary_region = "sin"
 [http_service]
   internal_port = 3000
   force_https = true
-  # 使われていない間は止める(費用を抑える)。止めるより起こすのが速い suspend にする
+  # 常に1台は動かす(design.md 8章)。休ませると、起きるまでの約1秒、最初のリクエストが遅れるため。
+  # 2台目以降を足したときは、使われていない間は止める(止めるより起こすのが速い suspend)
   auto_stop_machines = "suspend"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1
 
   [http_service.concurrency]
     type = "requests"
