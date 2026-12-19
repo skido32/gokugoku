@@ -10,6 +10,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { ChildSection, type ChildSectionProps } from './ChildSection';
 import type { EditorItem } from './hooks';
 
+const TIME_HINT = '未来の時刻と、90日より前は選べません';
+
 type Props = Omit<ChildSectionProps, 'item' | 'draft' | 'showName'> & {
   title: string;
   items: EditorItem[];
@@ -41,6 +43,7 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, o
               value={time.value}
               minimumDate={time.minimumDate}
               maximumDate={time.maximumDate}
+              hint={TIME_HINT}
               onChange={time.onChange}
             />
           ) : null}
