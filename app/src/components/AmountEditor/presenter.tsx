@@ -37,6 +37,10 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, o
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {items.map((item) => (
+            <ChildSection key={item.feedingId} item={item} draft={drafts[item.feedingId]} showName={items.length > 1} {...handlers} />
+          ))}
+          {/* 時刻は種類・量の下(直すことが多いのは量と種類のため。design.md 5.3) */}
           {time ? (
             <DateTimeField
               label="時刻"
@@ -47,9 +51,6 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, o
               onChange={time.onChange}
             />
           ) : null}
-          {items.map((item) => (
-            <ChildSection key={item.feedingId} item={item} draft={drafts[item.feedingId]} showName={items.length > 1} {...handlers} />
-          ))}
           {onDelete ? (
             <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.6 }]}>
               <Text style={[styles.deleteLabel, { color: colors.accent }]}>この記録を削除する</Text>
