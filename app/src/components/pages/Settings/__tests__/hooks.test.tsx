@@ -24,14 +24,7 @@ const FAMILY = {
     { id: 'm2', role: 'member', user: { id: 'u2', name: null } },
   ],
 };
-const asChild = ({ id, name, color, position, default_feeding_kind, birthday }: typeof AO) => ({
-  id,
-  name,
-  color,
-  position,
-  default_feeding_kind,
-  birthday,
-});
+const asChild = ({ id, name, color, position, default_feeding_kind }: typeof AO) => ({ id, name, color, position, default_feeding_kind });
 
 async function renderSettings({ me = ME, family = FAMILY, remove = [[204]] as Parameters<typeof serve>[0][string] } = {}) {
   serve({

@@ -5,7 +5,6 @@ export const ME = { id: 'u1', name: 'ママ' };
 
 export function child(overrides: Partial<DashboardChild> & Pick<DashboardChild, 'id' | 'name'>): DashboardChild {
   return {
-    birthday: null,
     color: 'blue',
     position: 0,
     default_feeding_kind: 'formula',

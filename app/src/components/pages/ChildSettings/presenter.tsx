@@ -10,7 +10,6 @@ import { useTheme } from '@/hooks/use-theme';
 import type { FeedingKind } from '@/lib/api';
 import { CHILD_NAME_MAX_LENGTH } from '@/lib/name';
 
-import { BirthdayField } from './BirthdayField';
 import { ColorPicker } from './ColorPicker';
 import { Field } from './Field';
 import { KindPicker } from './KindPicker';
@@ -30,9 +29,6 @@ type Props = {
   position: number;
   positionCount: number;
   onChangePosition: (position: number) => void;
-  birthday: Date | null;
-  birthdayRange: { minimumDate: Date; maximumDate: Date };
-  onChangeBirthday: (date: Date | null) => void;
   canSave: boolean;
   saving: boolean;
   onSave: () => void;
@@ -57,9 +53,6 @@ export const ChildSettingsPresenter: FC<Props> = ({
   position,
   positionCount,
   onChangePosition,
-  birthday,
-  birthdayRange,
-  onChangeBirthday,
   canSave,
   saving,
   onSave,
@@ -106,8 +99,6 @@ export const ChildSettingsPresenter: FC<Props> = ({
             <PositionPicker value={position} count={positionCount} onChange={onChangePosition} />
           </Field>
         ) : null}
-
-        <BirthdayField value={birthday} range={birthdayRange} onChange={onChangeBirthday} />
 
         {error ? (
           <Text style={[styles.error, { color: colors.accent }]} accessibilityLiveRegion="polite">
