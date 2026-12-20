@@ -108,21 +108,6 @@ class ChildTest < ActiveSupport::TestCase
     assert child.errors.added?(:color, :taken, value: "blue")
   end
 
-  test "生年月日は任意で、未来の日付は不可(今日は家族のタイムゾーンで決める)" do
-    child = children(:elder)
-    # 日本の 2026-11-29 08:00 は、UTC ではまだ 11-28
-    travel_to Time.zone.parse("2026-11-28T23:00:00Z") do
-      child.birthday = Date.new(2026, 11, 29)
-      assert child.valid?
-
-      child.birthday = Date.new(2026, 11, 30)
-      assert_not child.valid?
-    end
-
-    child.birthday = nil
-    assert child.valid?
-  end
-
   test "並び順を変えると、移動先の子と位置を入れ替える" do
     children(:elder).move_to!(1)
 

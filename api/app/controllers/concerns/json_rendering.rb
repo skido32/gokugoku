@@ -4,7 +4,7 @@ module JsonRendering
 
   private
     def child_json(child)
-      child.slice(:id, :name, :birthday, :color, :position, :default_feeding_kind)
+      child.slice(:id, :name, :color, :position, :default_feeding_kind)
     end
 
     def feeding_json(event)

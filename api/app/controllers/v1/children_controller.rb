@@ -9,14 +9,14 @@ class V1::ChildrenController < ApplicationController
 
   def create
     child = current_family.with_lock do # 同時の登録で、4人の上限と位置の重なりを防ぐ
-      current_family.children.create!(params.expect(child: %i[name birthday color default_feeding_kind]))
+      current_family.children.create!(params.expect(child: %i[name color default_feeding_kind]))
     end
     render json: child_json(child), status: :created
   end
 
   def update
     child = current_family.children.find(params[:id])
-    attributes = params.expect(child: %i[name birthday color default_feeding_kind position])
+    attributes = params.expect(child: %i[name color default_feeding_kind position])
 
     Child.transaction do
       child.move_to!(Integer(attributes.delete(:position))) if attributes.key?(:position)

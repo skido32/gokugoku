@@ -6,5 +6,6 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # 招待コード・引き継ぎコードと、利用者・子どもの名前や生年月日をログに残さない
+  # (生年月日は預からなくなったが、古いアプリが送ってくることがあるため残す)
   :code, :name, :birthday
 ]

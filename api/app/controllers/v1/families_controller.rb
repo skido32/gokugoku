@@ -6,7 +6,7 @@ class V1::FamiliesController < ApplicationController
   before_action :ensure_ready_to_join
 
   def create
-    attributes = params.expect(family: [ :name, :time_zone, children: [ %i[name birthday default_feeding_kind] ] ])
+    attributes = params.expect(family: [ :name, :time_zone, children: [ %i[name default_feeding_kind] ] ])
     children = attributes.delete(:children)
     if children.blank?
       return render_error(:unprocessable_content, "validation_failed", details: { children: [ "blank" ] })
