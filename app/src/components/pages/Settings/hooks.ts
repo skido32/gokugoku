@@ -143,6 +143,8 @@ export const useSettings = () => {
     removing: remove.isPending,
     autoOpenEditor: settings.autoOpenEditor,
     onChangeAutoOpenEditor: (value: boolean) => update({ autoOpenEditor: value }),
+    nightScheme: settings.nightScheme,
+    onChangeNightScheme: (value: boolean) => update({ nightScheme: value }),
     myName: me?.user.name ?? '',
     onEditName: () => router.push('/settings/name'),
     onTransfer: () => router.push('/settings/transfer'),
