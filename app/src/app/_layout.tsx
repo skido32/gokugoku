@@ -6,6 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { LoadError } from '@/components/LoadError';
+import { useDeviceSettings } from '@/hooks/use-device-settings';
+import { useNightScheme } from '@/hooks/use-night-scheme';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { createQueryClient } from '@/lib/query-client';
@@ -25,11 +27,14 @@ export default function RootLayout() {
 // 家族に入っていればホーム、そうでなければ初回ガイドを出す。
 // 家族を作る・参加する・引き継ぐと、自分の情報が変わり、自動でホームに切り替わる
 function RootNavigator() {
+  const { settings, loaded: settingsLoaded } = useDeviceSettings();
+  useNightScheme(settings.nightScheme);
   const { scheme, colors } = useTheme();
   const { status, retry } = useSession();
   // 読み込みに失敗しても、標準の書体で表示を続ける
   const [fontsLoaded, fontError] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
-  const ready = (fontsLoaded || fontError) && status !== 'loading';
+  // 端末の設定も待つ(夜の配色にする前の画面が、一瞬出ないように)
+  const ready = (fontsLoaded || fontError) && status !== 'loading' && settingsLoaded;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

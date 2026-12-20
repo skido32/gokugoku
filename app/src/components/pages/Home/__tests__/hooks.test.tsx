@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { sharingLabel, useHome } from '@/components/pages/Home/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { sessionKeys } from '@/hooks/use-session';
-import { saveDeviceSettings } from '@/lib/device-settings';
+import { DEFAULT_DEVICE_SETTINGS, saveDeviceSettings } from '@/lib/device-settings';
 import { AO, MOMO, child, dashboard, feeding, feedingResult } from '@/test/fixtures';
 import { createWrapper, fetchMock, serve } from '@/test/helpers';
 
@@ -161,7 +161,7 @@ describe('useHome', () => {
     const created = () => feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
 
     it('オンなら、記録が届いたら量の入力を開く。帯は残し、取り消せる', async () => {
-      await saveDeviceSettings({ autoOpenEditor: true });
+      await saveDeviceSettings({ ...DEFAULT_DEVICE_SETTINGS, autoOpenEditor: true });
       const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created()])]] });
 
       await act(async () => ready(result.current).onFeed(AO.id));
@@ -180,7 +180,7 @@ describe('useHome', () => {
     });
 
     it('重複の知らせがあれば、読めるよう開かない', async () => {
-      await saveDeviceSettings({ autoOpenEditor: true });
+      await saveDeviceSettings({ ...DEFAULT_DEVICE_SETTINGS, autoOpenEditor: true });
       const warning = { code: 'possibly_duplicate' as const, child_id: AO.id, by: { name: 'パパ' }, seconds_ago: 30 };
       const { result } = await renderHome(dashboard(), {
         'POST /v1/feedings': [[201, feedingResult('op1', [created()], [warning])]],

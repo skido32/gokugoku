@@ -146,8 +146,18 @@ describe('useSettings', () => {
     await act(() => result.current.onChangeAutoOpenEditor(true));
 
     await waitFor(() => expect(result.current.autoOpenEditor).toBe(true));
-    expect(queryClient.getQueryData(deviceSettingsKeys.all)).toEqual({ autoOpenEditor: true });
-    await waitFor(async () => expect(await loadDeviceSettings()).toEqual({ autoOpenEditor: true }));
+    expect(queryClient.getQueryData(deviceSettingsKeys.all)).toEqual({ autoOpenEditor: true, nightScheme: true });
+    await waitFor(async () => expect(await loadDeviceSettings()).toEqual({ autoOpenEditor: true, nightScheme: true }));
+  });
+
+  it('「夜は暗い配色にする」は、既定でオン。オフにすると端末に保存する', async () => {
+    const { result } = await renderSettings();
+    await waitFor(() => expect(result.current.nightScheme).toBe(true));
+
+    await act(() => result.current.onChangeNightScheme(false));
+
+    await waitFor(() => expect(result.current.nightScheme).toBe(false));
+    await waitFor(async () => expect((await loadDeviceSettings()).nightScheme).toBe(false));
   });
 
   it('確認してから、ほかの端末をログアウトし、終わったことを伝える', async () => {

@@ -28,6 +28,8 @@ type Props = {
   error: string | null;
   autoOpenEditor: boolean;
   onChangeAutoOpenEditor: (value: boolean) => void;
+  nightScheme: boolean;
+  onChangeNightScheme: (value: boolean) => void;
   myName: string;
   onEditName: () => void;
   onTransfer: () => void;
@@ -54,6 +56,8 @@ export const SettingsPresenter: FC<Props> = ({
   error,
   autoOpenEditor,
   onChangeAutoOpenEditor,
+  nightScheme,
+  onChangeNightScheme,
   myName,
   onEditName,
   onTransfer,
@@ -107,6 +111,12 @@ export const SettingsPresenter: FC<Props> = ({
             help="記録した直後に、量と種類の入力を開きます"
             value={autoOpenEditor}
             onChange={onChangeAutoOpenEditor}
+          />
+          <SwitchRow
+            label="夜は暗い配色にする"
+            help="19時〜6時は、端末の設定によらず、目にやさしい暗い配色にします"
+            value={nightScheme}
+            onChange={onChangeNightScheme}
           />
         </Section>
 
