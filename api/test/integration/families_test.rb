@@ -16,15 +16,15 @@ class FamiliesTest < ActionDispatch::IntegrationTest
   end
 
   test "子どもも一緒に作り、並べた順に色と位置を割り当てる" do
-    children = [ { name: "あお", birthday: "2026-10-01" }, { name: "もも", default_feeding_kind: "mixed" } ]
+    children = [ { name: "あお" }, { name: "もも", default_feeding_kind: "mixed" } ]
     post "/v1/families", params: { family: { name: "うち", time_zone: "America/New_York", children: } },
                          headers: auth_headers(users(:newcomer)), as: :json
 
     assert_response :created
     family = Family.find(response.parsed_body["id"])
     assert_equal "America/New_York", family.time_zone
-    assert_equal [ [ "あお", "blue", 0, Date.new(2026, 10, 1), "formula" ], [ "もも", "pink", 1, nil, "mixed" ] ],
-                 family.children.map { [ it.name, it.color, it.position, it.birthday, it.default_feeding_kind ] }
+    assert_equal [ [ "あお", "blue", 0, "formula" ], [ "もも", "pink", 1, "mixed" ] ],
+                 family.children.map { [ it.name, it.color, it.position, it.default_feeding_kind ] }
   end
 
   test "子どもがいないと、家族を作らない(子どもは1人以上)" do

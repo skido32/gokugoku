@@ -10,14 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "children", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "family_id", null: false
     t.string "name", limit: 20, null: false
-    t.date "birthday"
     t.string "color", null: false
     t.integer "position", null: false
     t.datetime "created_at", null: false

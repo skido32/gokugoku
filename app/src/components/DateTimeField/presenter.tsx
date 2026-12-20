@@ -7,21 +7,18 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import type { DateTimeMode } from './hooks';
-
 type Props = {
   label: string;
   hint?: string;
-  mode: DateTimeMode;
   minimumDate: Date;
   maximumDate: Date;
   date: string;
-  time: string | null;
+  time: string;
   open: () => void;
   sheet: { visible: boolean; draft: Date; onChangeDraft: (value: Date) => void; onDone: () => void; onCancel: () => void };
 };
 
-export const DateTimeFieldPresenter: FC<Props> = ({ label, hint, mode, minimumDate, maximumDate, date, time, open, sheet }) => {
+export const DateTimeFieldPresenter: FC<Props> = ({ label, hint, minimumDate, maximumDate, date, time, open, sheet }) => {
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -30,23 +27,17 @@ export const DateTimeFieldPresenter: FC<Props> = ({ label, hint, mode, minimumDa
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}、${time ? `${date} ${time}` : date}`}
+        accessibilityLabel={`${label}、${date} ${time}`}
         accessibilityHint="押すと変えられます"
         onPress={open}
         style={({ pressed }) => [styles.button, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.6 }]}>
         <Text style={[styles.date, { color: colors.text }]}>
           {date}
-          {time ? <Text style={styles.time}>{`  ${time}`}</Text> : null}
+          <Text style={styles.time}>{`  ${time}`}</Text>
         </Text>
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-          {mode === 'date' ? (
-            <Path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10ZM4 10h16M8.5 3v4M15.5 3v4" stroke={colors.accent} strokeWidth={2} strokeLinecap="round" />
-          ) : (
-            <>
-              <Circle cx={12} cy={12} r={8.5} stroke={colors.accent} strokeWidth={2} />
-              <Path d="M12 7.5V12l3 2" stroke={colors.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-            </>
-          )}
+          <Circle cx={12} cy={12} r={8.5} stroke={colors.accent} strokeWidth={2} />
+          <Path d="M12 7.5V12l3 2" stroke={colors.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </Pressable>
       {hint ? <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text> : null}
@@ -69,7 +60,7 @@ export const DateTimeFieldPresenter: FC<Props> = ({ label, hint, mode, minimumDa
             <DateTimePicker
               accessibilityLabel={label}
               value={sheet.draft}
-              mode={mode}
+              mode="datetime"
               display="spinner"
               locale="ja-JP"
               themeVariant={scheme}

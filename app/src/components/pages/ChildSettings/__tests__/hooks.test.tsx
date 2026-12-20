@@ -10,14 +10,7 @@ import { createWrapper, fetchMock, requestWith, serve } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 
-const asChild = ({ id, name, color, position, default_feeding_kind, birthday }: typeof AO) => ({
-  id,
-  name,
-  color,
-  position,
-  default_feeding_kind,
-  birthday,
-});
+const asChild = ({ id, name, color, position, default_feeding_kind }: typeof AO) => ({ id, name, color, position, default_feeding_kind });
 
 type Routes = Parameters<typeof serve>[0];
 
@@ -65,46 +58,6 @@ describe('useChildSettings(変更)', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(requestWith('PATCH').body).toEqual({ child: { name: 'あおい', position: 1 } });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: dashboardKeys.all });
-  });
-
-  it('生年月日を入れる・消すと、その項目だけを送る', async () => {
-    const { result } = await renderChildSettings('c-ao', {
-      'PATCH /v1/children/c-ao': [[200, { ...asChild(AO), birthday: '2026-10-01' }]],
-    });
-    expect(result.current.birthday).toBeNull();
-
-    await act(() => result.current.onChangeBirthday(new Date(2026, 9, 1)));
-    expect(result.current.birthday?.getDate()).toBe(1);
-    await act(() => result.current.onSave());
-
-    await waitFor(() => expect(router.back).toHaveBeenCalled());
-    expect(requestWith('PATCH').body).toEqual({ child: { birthday: '2026-10-01' } });
-  });
-
-  it('生年月日を消すと null を送る', async () => {
-    const { result } = await renderChildSettings(
-      'c-ao',
-      { 'PATCH /v1/children/c-ao': [[200, asChild(AO)]] },
-      [{ ...asChild(AO), birthday: '2026-10-01' }, asChild(MOMO)],
-    );
-    expect(result.current.birthday?.getMonth()).toBe(9);
-
-    await act(() => result.current.onChangeBirthday(null));
-    await act(() => result.current.onSave());
-
-    await waitFor(() => expect(router.back).toHaveBeenCalled());
-    expect(requestWith('PATCH').body).toEqual({ child: { birthday: null } });
-  });
-
-  it('未来の生年月日は、選び直すよう伝える', async () => {
-    const { result } = await renderChildSettings('c-ao', {
-      'PATCH /v1/children/c-ao': [[422, { error: { code: 'validation_failed', message: 'invalid', details: { birthday: ['in_future'] } } }]],
-    });
-
-    await act(() => result.current.onChangeBirthday(new Date(2026, 9, 1)));
-    await act(() => result.current.onSave());
-
-    await waitFor(() => expect(result.current.error).toBe('生年月日に、未来の日付は選べません。'));
   });
 
   it('名前が空なら保存できない', async () => {

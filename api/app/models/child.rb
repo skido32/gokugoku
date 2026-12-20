@@ -16,7 +16,6 @@ class Child < ApplicationRecord
   validates :default_feeding_kind, inclusion: { in: FeedingEvent::KINDS }
   validates :position, numericality: { only_integer: true, in: 0...MAX_PER_FAMILY }
   validate :family_has_room, on: :create
-  validate :birthday_not_in_future
 
   # 並び順を変える。移動先に他の子がいれば、位置を入れ替える(一意制約は遅延評価なので、入れ替えられる)
   def move_to!(new_position)
@@ -52,13 +51,6 @@ class Child < ApplicationRecord
       siblings = Child.where(family_id: family.id).to_a
       self.color ||= (COLORS - siblings.map(&:color)).first || COLORS[siblings.size % COLORS.size]
       self.position ||= ((0...MAX_PER_FAMILY).to_a - siblings.map(&:position)).first
-    end
-
-    # 「今日」は家族のタイムゾーンで決める(UTC だと、日本の朝に今日の日付が未来扱いになる)
-    def birthday_not_in_future
-      return if birthday.nil? || family.nil?
-
-      errors.add(:birthday, :in_future) if birthday > Time.current.in_time_zone(family.time_zone).to_date
     end
 
     def family_has_room
