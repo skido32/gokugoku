@@ -9,12 +9,8 @@ const range = { minimumDate: at(2026, 9, 20), maximumDate: at(2026, 12, 19, 9, 5
 
 describe('欄の表示', () => {
   it('日付と時刻は「12月19日(土)」と「9:57」。年は出さない', () => {
-    expect(dateText(at(2026, 12, 19, 9, 57), 'datetime')).toBe('12月19日(土)');
+    expect(dateText(at(2026, 12, 19, 9, 57))).toBe('12月19日(土)');
     expect(timeText(at(2026, 12, 19, 9, 5))).toBe('9:05');
-  });
-
-  it('日付だけ(生年月日)は、年を出す', () => {
-    expect(dateText(at(2024, 5, 1), 'date')).toBe('2024年5月1日');
   });
 
   it('範囲の外は、端に寄せる', () => {
@@ -26,7 +22,7 @@ describe('欄の表示', () => {
 describe('useDateTimeField(iOS)', () => {
   async function render(value = at(2026, 12, 18, 21, 30)) {
     const onChange = jest.fn();
-    const hook = await renderHook(() => useDateTimeField({ value, ...range, mode: 'datetime', onChange }));
+    const hook = await renderHook(() => useDateTimeField({ value, ...range, onChange }));
     return { ...hook, onChange };
   }
 
