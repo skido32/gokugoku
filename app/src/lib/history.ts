@@ -1,7 +1,7 @@
 import type { Feeding } from '@/lib/api';
 
 // 履歴の並べ方(F-VIEW-3, F-VIEW-4)。日付の区切りは、家族のタイムゾーンで決める(design.md 4.5)
-export const RETENTION_DAYS = 90; // F-DATA-3。これより前は、表示も記録もできない
+export const BACKFILL_DAYS = 365; // F-DATA-4。これより前の時刻は、打ち間違いとして記録できない(記録は、使っている間は消えない)
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -36,7 +36,9 @@ export function dayLabel(key: string, now: Date, timeZone: string): string {
   if (key === dayKey(new Date(now.getTime() - 24 * 60 * 60_000), timeZone)) return '昨日';
   const [year, month, day] = key.split('-').map(Number);
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-  return `${month}月${day}日(${weekday})`;
+  // 記録は使っている間は残るので、去年より前の日には年を添える
+  const thisYear = Number(dayKey(now, timeZone).slice(0, 4));
+  return `${year === thisYear ? '' : `${year}年`}${month}月${day}日(${weekday})`;
 }
 
 export type HistoryRow = { operationId: string; fedAt: string; feedings: Feeding[] };

@@ -5,7 +5,6 @@ import Svg, { Path } from 'react-native-svg';
 import { Screen } from '@/components/Screen';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { RETENTION_DAYS } from '@/lib/history';
 
 import { ChildFilter } from './ChildFilter';
 import { FeedingRow } from './FeedingRow';
@@ -93,7 +92,7 @@ export const HistoryPresenter: FC<Props> = ({
           loadingMore ? (
             <ActivityIndicator color={colors.accent} style={styles.footer} />
           ) : sections.length > 0 && !hasMore ? (
-            <Text style={[styles.end, { color: colors.textMuted }]}>記録は{RETENTION_DAYS}日間残ります</Text>
+            <Text style={[styles.end, { color: colors.textMuted }]}>これより前の記録はありません</Text>
           ) : undefined
         }
         contentContainerStyle={styles.content}

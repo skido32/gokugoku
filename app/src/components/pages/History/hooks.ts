@@ -11,7 +11,7 @@ import { api, isApiError, type DashboardChild, type Feeding, type FeedingResult 
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
-import { dayKey, dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
+import { dayKey, dayLabel, BACKFILL_DAYS, groupHistory, timeLabel } from '@/lib/history';
 import type { FeedingEdit } from '@/lib/home-view';
 import { deviceTimeZone } from '@/lib/time-zone';
 
@@ -53,7 +53,7 @@ async function patchFeedings(queryClient: QueryClient, update: (feeding: Feeding
 
 function saveError(error: unknown): string {
   if (isApiError(error, 'validation_failed') && error.details.fed_at) {
-    return `その時刻には記録できません。未来や、${RETENTION_DAYS}日より前は選べません。`;
+    return `その時刻には記録できません。未来や、1年より前は選べません。`;
   }
   if (isApiError(error, 'not_found')) return 'この記録は、家族の誰かが削除しました。';
   return errorMessage(error);
@@ -312,8 +312,8 @@ export const useHistory = () => {
       items,
       time: {
         fedAt: editingFeedings[0].fed_at,
-        // 保持期間の端は、送る間に過ぎないよう少し内側にする
-        minimumDate: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
+        // 受け付ける範囲の端は、送る間に過ぎないよう少し内側にする
+        minimumDate: new Date(now.getTime() - BACKFILL_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
         maximumDate: now,
       },
     };

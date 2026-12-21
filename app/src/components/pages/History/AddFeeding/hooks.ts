@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { requireToken } from '@/hooks/use-session';
 import { api, isApiError, type DashboardChild, type FeedingResult } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
-import { RETENTION_DAYS } from '@/lib/history';
+import { BACKFILL_DAYS } from '@/lib/history';
 import { withRetry } from '@/lib/retry';
 
 export type AddFeedingChild = Pick<DashboardChild, 'id' | 'name' | 'color'>;
@@ -47,7 +47,7 @@ export const useAddFeeding = ({
       setChildIds((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
     },
     fedAt,
-    minimumDate: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
+    minimumDate: new Date(now.getTime() - BACKFILL_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
     maximumDate: now,
     onChangeFedAt: (value: Date) => {
       create.reset();
@@ -57,7 +57,7 @@ export const useAddFeeding = ({
     submitting: create.isPending,
     error: create.error
       ? isApiError(create.error, 'validation_failed') && create.error.details.fed_at
-        ? `その時刻には記録できません。未来や、${RETENTION_DAYS}日より前は選べません。`
+        ? `その時刻には記録できません。未来や、1年より前は選べません。`
         : errorMessage(create.error)
       : null,
     onSubmit: () => {

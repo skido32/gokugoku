@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ChildSection, type ChildSectionProps } from './ChildSection';
 import type { EditorItem } from './hooks';
 
-const TIME_HINT = '未来の時刻と、90日より前は選べません';
+const TIME_HINT = '未来の時刻と、1年より前は選べません';
 
 type Props = Omit<ChildSectionProps, 'item' | 'draft' | 'showName'> & {
   title: string;
