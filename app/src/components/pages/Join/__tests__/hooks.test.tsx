@@ -74,7 +74,7 @@ describe('useJoin', () => {
     respond(422, { error: { code: 'family_full', message: 'Unprocessable Content' } });
     await act(() => result.current.onJoin());
 
-    await waitFor(() => expect(result.current.error).toMatch(/6人が参加しています/));
+    await waitFor(() => expect(result.current.error).toMatch(/6人が参加しています。招待した方に伝えて/));
   });
 
   it('確認の画面で戻ると、コードの入力に戻る', async () => {

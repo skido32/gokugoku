@@ -12,7 +12,7 @@ const INVALID_CODE = 'コードが正しくないか、期限(7日間)が切れ�
 
 function joinErrorMessage(error: unknown): string {
   if (isApiError(error, 'invalid_code')) return INVALID_CODE;
-  if (isApiError(error, 'family_full')) return 'この家族は、すでに6人が参加しています。';
+  if (isApiError(error, 'family_full')) return 'この家族は、すでに上限の6人が参加しています。招待した方に伝えて、誰かに抜けてもらってください。';
   return errorMessage(error);
 }
 
