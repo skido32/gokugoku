@@ -26,13 +26,16 @@ export const useCreateFamily = () => {
   );
   const [nextKey, setNextKey] = useState(INITIAL_CHILDREN);
 
+  // 空の欄は数えない。子どもが1人の人が、2つ目の欄を消さなくても進めるように
+  const filled = children.filter((child) => normalizeName(child.name) !== '');
+
   const submit = useMutation({
     mutationFn: async () => {
       const token = requireToken(queryClient);
       const family = {
         name: normalizeName(familyName),
         time_zone: deviceTimeZone(),
-        children: children.map((child) => ({ name: normalizeName(child.name) })),
+        children: filled.map((child) => ({ name: normalizeName(child.name) })),
       };
       return api.createFamily(token, family).catch((error) => recoverJoinedFamily(token, error));
     },
@@ -44,7 +47,8 @@ export const useCreateFamily = () => {
 
   const valid =
     validateName(familyName, FAMILY_NAME_MAX_LENGTH) === null &&
-    children.every((child) => validateName(child.name, CHILD_NAME_MAX_LENGTH) === null);
+    filled.length > 0 &&
+    filled.every((child) => validateName(child.name, CHILD_NAME_MAX_LENGTH) === null);
 
   return {
     familyName,
