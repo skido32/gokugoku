@@ -33,11 +33,8 @@ type Props = {
   myName: string;
   onEditName: () => void;
   onTransfer: () => void;
-  onSignOutOthers: () => void;
-  signingOutOthers: boolean;
   onDeleteAccount: () => void;
   deletingAccount: boolean;
-  notice: string | null;
   accountError: string | null;
   onOpenSupport: () => void;
   onOpenPrivacy: () => void;
@@ -65,11 +62,8 @@ export const SettingsPresenter: FC<Props> = ({
   myName,
   onEditName,
   onTransfer,
-  onSignOutOthers,
-  signingOutOthers,
   onDeleteAccount,
   deletingAccount,
-  notice,
   accountError,
   onOpenSupport,
   onOpenPrivacy,
@@ -131,12 +125,11 @@ export const SettingsPresenter: FC<Props> = ({
         <Section title="アカウント">
           <LinkRow label="呼び名" value={myName} chevron onPress={onEditName} />
           <LinkRow label="機種変更の引き継ぎ" chevron onPress={onTransfer} />
-          <LinkRow label="ほかの端末をログアウト" loading={signingOutOthers} onPress={onSignOutOthers} />
           <LinkRow label="アカウントを削除" danger loading={deletingAccount} onPress={onDeleteAccount} />
         </Section>
-        {notice || accountError ? (
-          <Text style={[styles.error, { color: accountError ? colors.accent : colors.textMuted }]} accessibilityLiveRegion="polite">
-            {accountError ?? notice}
+        {accountError ? (
+          <Text style={[styles.error, { color: colors.accent }]} accessibilityLiveRegion="polite">
+            {accountError}
           </Text>
         ) : null}
 

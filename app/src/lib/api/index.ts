@@ -27,7 +27,6 @@ export const api = {
   updateMe: (token: string, name: string) => request<Me>('/v1/me', { method: 'PATCH', token, body: { user: { name } } }),
   deleteAccount: (token: string) => request<void>('/v1/me', { method: 'DELETE', token }),
   issueTransferCode: (token: string) => request<TransferCode>('/v1/transfer_codes', { method: 'POST', token }),
-  signOutOthers: (token: string) => request<void>('/v1/sessions/others', { method: 'DELETE', token }),
   createFamily: (token: string, family: NewFamily) =>
     request<Family>('/v1/families', { method: 'POST', token, body: { family } }),
   issueInvitation: (token: string) => request<Invitation>('/v1/family/invitations', { method: 'POST', token }),
