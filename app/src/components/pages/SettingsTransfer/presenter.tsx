@@ -29,7 +29,7 @@ export const SettingsTransferPresenter: FC<Props> = ({ code, expiry, loading, er
           機種変更の引き継ぎ
         </Text>
         <Text style={[styles.lead, { color: colors.textMuted }]}>
-          新しい端末でアプリを開き、{'\n'}「機種変更で引き継ぐ方はこちら」から{'\n'}このコードを入れてください。
+          新しいスマホでアプリを開き、{'\n'}「機種変更で引き継ぐ方はこちら」から{'\n'}このコードを入れてください。
         </Text>
       </View>
 
@@ -63,7 +63,7 @@ export const SettingsTransferPresenter: FC<Props> = ({ code, expiry, loading, er
 
       <View style={[styles.notice, { backgroundColor: colors.notice }]}>
         <Text style={[styles.noticeText, { color: colors.onNotice }]}>
-          引き継ぐと、この端末では使えなくなります。コードは、ほかの人に見せないでください。
+          引き継ぐと、このスマホでは使えなくなります。コードは、ほかの人に見せないでください。
         </Text>
       </View>
     </FormScreen>

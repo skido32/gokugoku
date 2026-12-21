@@ -104,13 +104,13 @@ export const SettingsPresenter: FC<Props> = ({
         {alone ? (
           <View style={[styles.notice, { backgroundColor: colors.notice }]}>
             <Text style={[styles.noticeText, { color: colors.onNotice }]}>
-              家族があなただけのため、この端末をなくすと、記録を戻せません。パートナーを招待するか、機種変更の前に引き継ぎコードを出してください。
+              家族があなただけのため、このスマホをなくすと、記録を戻せません。パートナーを招待するか、機種変更の前に引き継ぎコードを出してください。
             </Text>
           </View>
         ) : null}
         <Button label="パートナーを招待" variant="secondary" onPress={onInvite} />
 
-        <Section title="この端末">
+        <Section title="このスマホ">
           <SwitchRow
             label="押したら量の入力を開く"
             help="記録した直後に、量と種類の入力を開きます"
@@ -119,7 +119,7 @@ export const SettingsPresenter: FC<Props> = ({
           />
           <SwitchRow
             label="夜は暗い配色にする"
-            help="19時〜6時は、端末の設定によらず、目にやさしい暗い配色にします"
+            help="19時〜6時は、自動で目にやさしい暗い配色にします"
             value={nightScheme}
             onChange={onChangeNightScheme}
           />
