@@ -66,7 +66,7 @@ describe('useFeed', () => {
       result.current.feed([AO.id]);
     });
 
-    await waitFor(() => expect(result.current.error).toMatch(/記録できませんでした/));
+    await waitFor(() => expect(result.current.error).toMatch(/記録できませんでした。.*もう一度押してください/));
     expect(view()).toEqual([]);
   });
 
