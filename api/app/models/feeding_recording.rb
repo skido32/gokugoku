@@ -44,7 +44,6 @@ class FeedingRecording
 
     children = find_children
     events = FeedingEvent.transaction { create_events(children) } # 一部の子だけ記録される状態を作らない
-    delete_expired
     Result.new(events:, created: true)
   rescue ActiveRecord::RecordNotUnique
     # 検索と登録の間に、同じリクエストが割り込んだ。最後の守りは DB の一意制約(design.md 4.1)
@@ -75,10 +74,5 @@ class FeedingRecording
           amount_ml: @amount_ml
         )
       end
-    end
-
-    # 記録するときにも、その家族の保持期間を過ぎた記録を消す(掃除が止まったときの守り。design.md 4.10)
-    def delete_expired
-      @family.feeding_events.where(fed_at: ...(Time.current - FeedingEvent::RETENTION)).delete_all
     end
 end

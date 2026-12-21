@@ -2,7 +2,7 @@ require "test_helper"
 
 class Maintenance::CleanupTest < ActiveSupport::TestCase
   def create_event(**attrs)
-    # 保持期間より前の時刻は検証で受け付けないため、検証を飛ばして作る
+    # 1年より前の時刻は検証で受け付けないため、検証を飛ばして作る
     FeedingEvent.new(
       family: families(:ours), child: children(:elder), recorded_by: users(:papa),
       fed_at: Time.current, kind: :formula, operation_id: SecureRandom.uuid,
@@ -10,28 +10,38 @@ class Maintenance::CleanupTest < ActiveSupport::TestCase
     ).tap { it.save!(validate: false) }
   end
 
-  test "90日を過ぎた授乳記録を消し、90日以内は残す" do
+  test "家族の誰も1年使っていなければ、家族ごと(子ども・記録)消す" do
     freeze_time
-    expired = create_event(fed_at: 90.days.ago - 1.second)
-    boundary = create_event(fed_at: 90.days.ago)
+    families(:ours).update_columns(created_at: 2.years.ago)
+    families(:others).update_columns(created_at: 2.years.ago)
+    travel_to(1.year.ago - 1.minute) { Session.start!(users(:papa)) }
+    old_event = create_event(fed_at: 2.years.ago)
+    travel_to(1.year.ago) { Session.start!(users(:other_parent)) } # ちょうど1年前は、まだ使っているとみなす
 
     Maintenance::Cleanup.call
 
-    assert_not FeedingEvent.exists?(expired.id)
-    assert FeedingEvent.exists?(boundary.id)
-    assert FeedingEvent.exists?(feeding_events(:elder_morning).id)
+    assert_not Family.exists?(families(:ours).id)
+    assert_not Child.exists?(children(:elder).id)
+    assert_not FeedingEvent.exists?(old_event.id)
+    assert Family.exists?(families(:others).id)
   end
 
-  test "記録をやめた家族の記録も消す(書き込みがなくても保持期間を守る)" do
+  test "誰か1人でも1年以内に使っていれば、古い記録も残す" do
     freeze_time
-    others = FeedingEvent.new(
-      family: families(:others), child: children(:others_child), recorded_by: users(:other_parent),
-      fed_at: 91.days.ago, kind: :breast, operation_id: SecureRandom.uuid, client_request_id: "old"
-    ).tap { it.save!(validate: false) }
+    families(:ours).update_columns(created_at: 2.years.ago)
+    travel_to(2.years.ago) { Session.start!(users(:papa)) }
+    Session.start!(users(:mama))
+    old_event = create_event(fed_at: 2.years.ago)
 
     Maintenance::Cleanup.call
 
-    assert_not FeedingEvent.exists?(others.id)
+    assert FeedingEvent.exists?(old_event.id)
+  end
+
+  test "作ってから1年たたない家族は、使っていなくても消さない" do
+    Maintenance::Cleanup.call
+
+    assert Family.exists?(families(:ours).id)
   end
 
   test "論理削除から24時間を過ぎた記録を消す" do
@@ -89,14 +99,14 @@ class Maintenance::CleanupTest < ActiveSupport::TestCase
   end
 
   test "消した件数を返し、2回目は何も消さない" do
-    create_event(fed_at: 91.days.ago)
+    create_event(deleted_at: 2.days.ago)
 
     assert_equal 1, Maintenance::Cleanup.call[:feeding_events]
-    assert_equal({ feeding_events: 0, sessions: 0, transfer_codes: 0, invitations: 0, users: 0 }, Maintenance::Cleanup.call)
+    assert_equal({ families: 0, feeding_events: 0, sessions: 0, transfer_codes: 0, invitations: 0, users: 0 }, Maintenance::Cleanup.call)
   end
 
   test "件数が多くても、分けて消す" do
-    5.times { create_event(fed_at: 91.days.ago) }
+    5.times { create_event(deleted_at: 2.days.ago) }
 
     assert_equal 5, Maintenance::Cleanup.call(batch_size: 2)[:feeding_events]
   end

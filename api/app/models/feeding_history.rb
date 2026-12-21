@@ -23,9 +23,8 @@ class FeedingHistory
     raise InvalidCursor
   end
 
-  def initialize(family, now: Time.current)
+  def initialize(family)
     @family = family
-    @now = now
   end
 
   # cursor より古い記録を、最大 limit 件。続きがなければ cursor は nil
@@ -49,10 +48,9 @@ class FeedingHistory
   end
 
   private
-    # 表示できるのは、取り消していない、保持期間内の記録だけ
+    # 表示できるのは、取り消していない記録だけ
     def scope
       @family.feeding_events.active
-        .where(fed_at: (@now - FeedingEvent::RETENTION)..)
         .includes(:recorded_by)
         .order(fed_at: :desc, id: :desc)
     end
