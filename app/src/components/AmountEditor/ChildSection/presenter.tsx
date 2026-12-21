@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { KindSegment } from '@/components/KindSegment';
 import { useTheme } from '@/hooks/use-theme';
-import { frequentChoices } from '@/lib/amount';
+import { frequentChoices, lastAmount } from '@/lib/amount';
 import type { FeedingKind } from '@/lib/api';
 
 import type { Draft, EditorItem } from '../hooks';
@@ -64,6 +64,7 @@ export const ChildSectionPresenter: FC<ChildSectionProps> = ({
           <Text style={[styles.label, { color: colors.textMuted }]}>よく使う量</Text>
           <AmountChoices
             choices={frequentChoices(item.suggestions[draft.kind])}
+            last={lastAmount(draft.kind, item.suggestions)}
             selected={draft.amount}
             onChoose={(amount) => onChoose(id, amount)}
           />
