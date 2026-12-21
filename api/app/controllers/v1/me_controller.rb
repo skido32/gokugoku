@@ -20,7 +20,7 @@ class V1::MeController < ApplicationController
       membership = current_user.membership
       {
         user: { id: current_user.id, name: current_user.name },
-        family: membership && { id: membership.family_id, name: membership.family.name, role: membership.role }
+        family: membership && { id: membership.family_id, name: membership.family.name }
       }
     end
 end

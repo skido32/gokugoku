@@ -5,14 +5,14 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     users(:newcomer).update!(name: "ママ")
   end
 
-  test "家族を作ると、作った人がオーナーになる" do
+  test "家族を作ると、作った人がメンバーになる" do
     post "/v1/families", params: { family: { name: "うち", children: [ { name: "あお" } ] } }, headers: auth_headers(users(:newcomer)), as: :json
 
     assert_response :created
     body = response.parsed_body
     assert_equal "うち", body["name"]
     assert_equal "Asia/Tokyo", body["time_zone"]
-    assert_equal [ [ "owner", users(:newcomer).id ] ], body["members"].map { |m| [ m["role"], m.dig("user", "id") ] }
+    assert_equal [ users(:newcomer).id ], body["members"].map { |m| m.dig("user", "id") }
   end
 
   test "子どもも一緒に作り、並べた順に色と位置を割り当てる" do
@@ -85,6 +85,17 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal families(:ours).id, response.parsed_body["id"]
     assert_equal %w[パパ ママ].sort, response.parsed_body["members"].map { |m| m.dig("user", "name") }.sort
+  end
+
+  test "メンバーごとに、最後に使った時刻を返す(使っていない端末は含めない)" do
+    papa_session = travel_to(12.days.ago) { Session.start!(users(:papa)) }
+    travel_to(3.days.ago) { Session.start!(users(:papa)) }.revoke!
+
+    get "/v1/family", headers: auth_headers(users(:mama))
+
+    last_used = response.parsed_body["members"].to_h { |m| [ m.dig("user", "name"), m["last_used_at"] ] }
+    assert_equal papa_session.last_used_at.as_json, last_used["パパ"]
+    assert_in_delta Time.current, Time.zone.parse(last_used["ママ"]), 5.seconds
   end
 
   test "家族名を変える" do

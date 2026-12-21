@@ -11,7 +11,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     response.parsed_body["code"]
   end
 
-  test "メンバーが招待コードを発行し、参加した人はメンバーになる" do
+  test "メンバーが招待コードを発行し、参加した人は家族に入る" do
     code = issue_code
     joiner = auth_headers(users(:newcomer))
 
@@ -23,7 +23,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     post "/v1/invitations/accept", params: { code: }, headers: joiner, as: :json
     assert_response :created
     assert_equal families(:ours).id, response.parsed_body["id"]
-    assert users(:newcomer).reload.membership.member?
+    assert_equal families(:ours), users(:newcomer).reload.membership.family
   end
 
   test "家族に入っていなければ、招待コードを発行できない" do
@@ -34,7 +34,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
 
   test "満員の家族は、招待コードを発行できない" do
     family = families(:ours)
-    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}"), role: :member) }
+    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}")) }
 
     post "/v1/family/invitations", headers: auth_headers(users(:papa))
 
@@ -45,7 +45,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
   test "発行した後に満員になったら、参加できない" do
     code = issue_code
     family = families(:ours)
-    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}"), role: :member) }
+    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}")) }
 
     post "/v1/invitations/accept", params: { code: }, headers: auth_headers(users(:newcomer)), as: :json
 

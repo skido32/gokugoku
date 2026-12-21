@@ -14,7 +14,7 @@ class V1::FamiliesController < ApplicationController
 
     family = Family.transaction do
       Family.create!(attributes).tap do |created|
-        created.memberships.create!(user: current_user, role: :owner)
+        created.memberships.create!(user: current_user)
         children.each { created.children.create!(it) } # 並べた順に、色と位置を割り当てる
       end
     end
