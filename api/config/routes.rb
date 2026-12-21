@@ -8,7 +8,6 @@ Rails.application.routes.draw do
     resource :me, only: %i[show update destroy], controller: :me
     resources :transfer_codes, only: :create
     resources :transfers, only: :create
-    delete "sessions/others", to: "sessions#destroy_others"
 
     resources :families, only: :create
     resource :family, only: %i[show update], controller: :family
