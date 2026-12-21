@@ -566,6 +566,7 @@ app/                         # Expo(expo-router)。Node 24
 - **Expo は Docker に入れない**: シミュレーターの起動(Xcode)、ファイルの変更の監視、実機からの接続が、Mac の上で動かす前提のため。`npm run dev` で、API の起動と合わせて1つのコマンドにする。
 - **API の場所**: 本番はビルド時の `EXPO_PUBLIC_API_URL`(`eas.json` の `production` に書く。秘密ではないため)。本番のビルドで渡し忘れたら、起動時に止める(届かない Mac の IP を探し続けるより、すぐ分かるように)。開発中は、開発サーバー(Metro)と同じ Mac の `:3001` を使う(実機からも届くように、Metro の IP を使う)。
 - **ポーリング**: アプリが前面にある間だけ5秒ごと(`AppState` で、背面に回ったら止める)。前面に戻ったら、すぐに取得する。
+- **Web のページ**: サポート・プライバシーポリシー・利用規約は、Web の `https://gokugoku.skido.dev/support`・`/privacy`・`/terms` に置き(`src/lib/site.ts`)、設定と初回ガイドから、アプリの中のブラウザ(`expo-web-browser`)で開く。ストアの審査で、アプリの中からポリシーを開けることが求められるため。外のブラウザに移ると、アプリに戻りにくいため、アプリの中で開く。住所は秘密ではなく、ビルドごとに変えないため、環境変数にしない。招待リンクの `EXPO_PUBLIC_WEB_URL` は、受け口ができたら、こちらにまとめる。
 - **招待リンク**: `https://<ドメイン>/invite/<コード>` を、ユニバーサルリンク(iOS)/ アプリリンク(Android)でアプリに渡す。アプリが入っていなければ、Web の受け口がストアへ案内する。
 - **配布**: EAS Build で作り、TestFlight と Google Play の内部テストで、まず家族に配る。軽微な修正は EAS Update(OTA)で出す。
   - バンドル ID / パッケージ名は `com.skido32.gokugoku`(ストアに出すと変えられない)。ビルド番号は EAS が管理する(`appVersionSource: remote`、`autoIncrement`)。
