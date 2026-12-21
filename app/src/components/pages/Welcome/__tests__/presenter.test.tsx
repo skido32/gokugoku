@@ -12,6 +12,7 @@ function renderWelcome(overrides: Partial<Parameters<typeof WelcomePresenter>[0]
     onSubmit: jest.fn(),
     onOpenTerms: jest.fn(),
     onOpenPrivacy: jest.fn(),
+    onTransfer: jest.fn(),
     ...overrides,
   };
   return { props, view: render(<WelcomePresenter {...props} />) };
@@ -37,6 +38,15 @@ describe('WelcomePresenter', () => {
 
     expect(props.onOpenTerms).toHaveBeenCalled();
     expect(props.onOpenPrivacy).toHaveBeenCalled();
+  });
+
+  it('機種変更の人は、呼び名を入れずに引き継ぎへ進める', async () => {
+    const { props, view } = renderWelcome();
+    await view;
+
+    await fireEvent.press(screen.getByRole('button', { name: '機種変更で引き継ぐ方はこちら' }));
+
+    expect(props.onTransfer).toHaveBeenCalled();
   });
 
   it('エラーがあれば、説明の代わりに出す', async () => {

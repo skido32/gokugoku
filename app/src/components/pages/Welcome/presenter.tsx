@@ -5,6 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from '@/components/Button';
 import { FormScreen } from '@/components/FormScreen';
 import { Mascot } from '@/components/Mascot';
+import { TransferLink } from '@/components/TransferLink';
 import { NAME_MAX_LENGTH } from '@/lib/name';
 import { fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,9 +19,10 @@ type Props = {
   onSubmit: () => void;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
+  onTransfer: () => void;
 };
 
-export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy }) => {
+export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy, onTransfer }) => {
   const { colors } = useTheme();
 
   return (
@@ -45,6 +47,7 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubm
             に同意して進みます
           </Text>
           <Button label="次へ" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />
+          <TransferLink onPress={onTransfer} />
         </View>
       }>
       <View style={styles.hero}>

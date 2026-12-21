@@ -66,4 +66,14 @@ describe('useWelcome', () => {
 
     await waitFor(() => expect(result.current.error).toMatch(/通信できませんでした/));
   });
+
+  it('機種変更の人は、利用者を作らずに引き継ぎの画面へ進む', async () => {
+    const { wrapper } = createWrapper();
+    const { result } = await renderHook(() => useWelcome(), { wrapper });
+
+    await act(() => result.current.onTransfer());
+
+    expect(router.push).toHaveBeenCalledWith('/transfer');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

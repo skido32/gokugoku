@@ -50,6 +50,8 @@ export const useWelcome = () => {
     // はじめる前に、規約とポリシーを開けるようにする(ui-brief.md 5.2)
     onOpenTerms: () => openSitePage('terms'),
     onOpenPrivacy: () => openSitePage('privacy'),
+    // 引き継ぐと前の端末の呼び名が戻るため、呼び名を入れずに進める(使わない利用者を作らない)
+    onTransfer: () => router.push('/transfer'),
   };
 };
 
