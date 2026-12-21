@@ -117,6 +117,7 @@ export const useSettings = () => {
         lastUsed: !mine && member.last_used_at ? lastUsedLabel(member.last_used_at, now) : null,
       };
     }),
+    onEditFamilyName: () => router.push('/settings/family-name'),
     onInvite: () => router.push('/settings/invite'),
     onRemoveMember,
     onLeave,

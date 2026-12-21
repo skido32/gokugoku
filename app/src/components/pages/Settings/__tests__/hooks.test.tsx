@@ -60,6 +60,14 @@ describe('useSettings', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/settings/child/[id]', params: { id: 'c-ao' } });
   });
 
+  it('家族の名前を出し、変える画面に進める', async () => {
+    const { result } = await renderSettings();
+
+    expect(result.current.familyName).toBe('山田家');
+    result.current.onEditFamilyName();
+    expect(router.push).toHaveBeenCalledWith('/settings/family-name');
+  });
+
   it('誰でも、自分以外のメンバーを外せる。自分以外には、最後に使った日を出す', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T09:00:00Z'));
     const { result } = await renderSettings({ me: { ...ME, user: { id: 'u2', name: null } } });
