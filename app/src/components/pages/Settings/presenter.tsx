@@ -15,6 +15,7 @@ import { SwitchRow } from './SwitchRow';
 
 type Props = {
   familyName: string;
+  onEditFamilyName: () => void;
   childRows: ChildRowView[];
   canAddChild: boolean;
   onOpenChild: (id: string) => void;
@@ -44,6 +45,7 @@ type Props = {
 
 export const SettingsPresenter: FC<Props> = ({
   familyName,
+  onEditFamilyName,
   childRows,
   canAddChild,
   onOpenChild,
@@ -82,7 +84,8 @@ export const SettingsPresenter: FC<Props> = ({
         </Section>
         {canAddChild ? <Button label="子どもを追加" variant="secondary" onPress={onAddChild} /> : null}
 
-        <Section title={familyName ? `家族(${familyName})` : '家族'}>
+        <Section title="家族">
+          <LinkRow label="家族の名前" value={familyName} chevron onPress={onEditFamilyName} />
           {members.map((member) => (
             <MemberRow
               key={member.id}

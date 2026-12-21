@@ -36,6 +36,7 @@ export const api = {
   acceptInvitation: (token: string, code: string) =>
     request<Family>('/v1/invitations/accept', { method: 'POST', token, body: { code } }),
   getFamily: (token: string) => request<Family>('/v1/family', { token }),
+  updateFamily: (token: string, name: string) => request<Family>('/v1/family', { method: 'PATCH', token, body: { family: { name } } }),
   // 自分の所属を消すと退出、他の人の所属を消すと外す(オーナーだけ。F-FAM-6)
   removeMembership: (token: string, membershipId: string) =>
     request<void>(`/v1/family/memberships/${membershipId}`, { method: 'DELETE', token }),
