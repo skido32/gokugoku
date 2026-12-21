@@ -22,7 +22,7 @@ export const useTransfer = () => {
 
   const error = redeem.error
     ? isApiError(redeem.error, 'invalid_code')
-      ? 'コードが正しくないか、期限(24時間)が切れています。前の端末で、もう一度発行してください。'
+      ? 'コードが正しくないか、期限(24時間)が切れています。前のスマホで、もう一度発行してください。'
       : errorMessage(redeem.error)
     : null;
 

@@ -26,7 +26,7 @@ export type MemberRowView = {
 
 const memberName = (name: string | null) => name ?? '名前なし';
 
-// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待、この端末、アカウント、このアプリについて
+// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待、このスマホ、アカウント、このアプリについて
 export const useSettings = () => {
   const queryClient = useQueryClient();
   const { me } = useSession();
