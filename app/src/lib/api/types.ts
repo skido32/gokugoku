@@ -1,11 +1,9 @@
 // API の応答の型(design.md 3.3)
 export type User = { id: string; name: string | null };
 
-export type Role = 'owner' | 'member';
-
 export type Me = {
   user: User;
-  family: { id: string; name: string; role: Role } | null;
+  family: { id: string; name: string } | null;
 };
 
 export type Account = { token: string; user: User };
@@ -14,7 +12,8 @@ export type Family = {
   id: string;
   name: string;
   time_zone: string;
-  members: { id: string; role: Role; user: { id: string; name: string | null } }[];
+  // last_used_at: その人の端末が最後に使った時刻。1日単位でしか更新しないため、最大1日古い(F-FAM-6)
+  members: { id: string; user: { id: string; name: string | null }; last_used_at: string | null }[];
 };
 
 export type NewFamily = {

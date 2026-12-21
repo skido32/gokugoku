@@ -16,8 +16,8 @@ jest.mock('@/lib/retry', () => {
   return { ...actual, withRetry: (fn: () => Promise<unknown>) => actual.withRetry(fn, [0, 0, 0]) };
 });
 
-const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
-const member = (id: string, name: string | null) => ({ id, role: 'member', user: { id, name } });
+const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
+const member = (id: string, name: string | null) => ({ id, user: { id, name }, last_used_at: null });
 const FAMILY = { id: 'f1', name: '山田家', time_zone: 'Asia/Tokyo', members: [member('u1', 'ママ'), member('u2', 'パパ')] };
 
 async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[0] = {}) {

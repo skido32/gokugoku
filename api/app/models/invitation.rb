@@ -37,7 +37,7 @@ class Invitation < ApplicationRecord
       next if invitation.nil?
 
       invitation.family.lock! # 同時の参加で、人数の上限を超えないように
-      membership = invitation.family.memberships.create!(user:, role: :member)
+      membership = invitation.family.memberships.create!(user:)
       invitation.update!(accepted_at: Time.current)
       membership
     end

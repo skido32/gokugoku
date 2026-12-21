@@ -16,14 +16,14 @@ import { createWrapper, fetchMock, secureStore, serve, TOKEN_KEY } from '@/test/
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(() => Promise.resolve()) }));
 
-const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
 const FAMILY = {
   id: 'f1',
   name: '山田家',
   time_zone: 'Asia/Tokyo',
   members: [
-    { id: 'm1', role: 'owner', user: { id: 'u1', name: 'ママ' } },
-    { id: 'm2', role: 'member', user: { id: 'u2', name: null } },
+    { id: 'm1', user: { id: 'u1', name: 'ママ' }, last_used_at: '2026-12-21T00:00:00Z' },
+    { id: 'm2', user: { id: 'u2', name: null }, last_used_at: '2026-12-09T00:00:00Z' },
   ],
 };
 const asChild = ({ id, name, color, position, default_feeding_kind }: typeof AO) => ({ id, name, color, position, default_feeding_kind });
@@ -60,21 +60,14 @@ describe('useSettings', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/settings/child/[id]', params: { id: 'c-ao' } });
   });
 
-  it('オーナーは、自分以外のメンバーを外せる', async () => {
-    const { result } = await renderSettings();
+  it('誰でも、自分以外のメンバーを外せる。自分以外には、最後に使った日を出す', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T09:00:00Z'));
+    const { result } = await renderSettings({ me: { ...ME, user: { id: 'u2', name: null } } });
 
     expect(result.current.members).toEqual([
-      { id: 'm1', name: 'ママ', owner: true, me: true, canRemove: false },
-      { id: 'm2', name: '名前なし', owner: false, me: false, canRemove: true },
+      { id: 'm1', name: 'ママ', me: false, lastUsed: '最近使っています' },
+      { id: 'm2', name: '名前なし', me: true, lastUsed: null },
     ]);
-  });
-
-  it('メンバーは、他の人を外せない', async () => {
-    const { result } = await renderSettings({
-      me: { ...ME, user: { id: 'u2', name: null }, family: { ...ME.family!, role: 'member' } },
-    });
-
-    expect(result.current.members.map((member) => member.canRemove)).toEqual([false, false]);
   });
 
   it('確認してから外し、メンバーを取り直す', async () => {

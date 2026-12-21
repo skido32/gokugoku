@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { api, isApiError, type Account, type Family, type Me, type Role } from '@/lib/api';
+import { api, isApiError, type Account, type Family, type Me } from '@/lib/api';
 import { deleteToken, loadToken, saveToken } from '@/lib/auth';
 
 export const sessionKeys = {
@@ -51,9 +51,9 @@ export async function signIn(queryClient: QueryClient, account: Account, me?: Me
 
 // 家族を作った・参加した。自分の情報を更新すると、ルートのガードがホームに切り替える。
 // inviting なら、招待の画面を閉じる(finishOnboarding)まで、初回ガイドに留める
-export function enterFamily(queryClient: QueryClient, family: Pick<Family, 'id' | 'name'>, role: Role, { inviting = false } = {}) {
+export function enterFamily(queryClient: QueryClient, family: Pick<Family, 'id' | 'name'>, { inviting = false } = {}) {
   queryClient.setQueryData(sessionKeys.inviting, inviting);
-  queryClient.setQueryData<Me>(sessionKeys.me, (me) => me && { ...me, family: { id: family.id, name: family.name, role } });
+  queryClient.setQueryData<Me>(sessionKeys.me, (me) => me && { ...me, family: { id: family.id, name: family.name } });
 }
 
 export function finishOnboarding(queryClient: QueryClient) {

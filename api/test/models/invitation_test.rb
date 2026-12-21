@@ -16,13 +16,12 @@ class InvitationTest < ActiveSupport::TestCase
     assert_not_equal Invitation.digest("ABCDEFGH"), TransferCode.digest("ABCDEFGH")
   end
 
-  test "コードで、メンバーとして家族に参加する" do
+  test "コードで、家族に参加する" do
     code = issue.code
 
     membership = Invitation.accept!(code, user: users(:newcomer))
 
     assert_equal families(:ours), membership.family
-    assert membership.member?
   end
 
   test "1回しか使えない" do
@@ -62,7 +61,7 @@ class InvitationTest < ActiveSupport::TestCase
 
   test "家族が満員なら参加できず、コードは使われないまま残る" do
     family = families(:ours)
-    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}"), role: :member) }
+    (Family::MAX_MEMBERS - family.memberships.count).times { |i| family.memberships.create!(user: User.create!(name: "人#{i}")) }
     code = issue.code
 
     assert_raises(ActiveRecord::RecordInvalid) { Invitation.accept!(code, user: users(:newcomer)) }

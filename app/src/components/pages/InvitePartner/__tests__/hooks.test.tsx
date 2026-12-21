@@ -5,7 +5,7 @@ import { useInvitePartner } from '@/components/pages/InvitePartner/hooks';
 import { sessionKeys } from '@/hooks/use-session';
 import { createWrapper, fetchMock, requestWith, serve } from '@/test/helpers';
 
-const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
 const INVITATION = { code: 'ABCDEFGH', expires_at: '2026-12-07T00:00:00Z' };
 
 async function renderInvitePartner(issue: Parameters<typeof serve>[0][string] = [[201, INVITATION]]) {

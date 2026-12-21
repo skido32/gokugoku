@@ -20,7 +20,7 @@ describe('useTransfer', () => {
 
   it('引き継ぐと、新しいトークンを保存する', async () => {
     respond(201, { token: 'moved', user: { id: 'u1', name: 'ママ' } });
-    respond(200, { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } });
+    respond(200, { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } });
     const { wrapper } = createWrapper();
     const { result } = await renderHook(() => useTransfer(), { wrapper });
 

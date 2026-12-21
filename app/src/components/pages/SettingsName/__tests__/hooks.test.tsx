@@ -8,7 +8,7 @@ import { createWrapper, requestWith, serve } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 
-const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
 
 async function renderSettingsName() {
   serve({

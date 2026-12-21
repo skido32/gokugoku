@@ -1,4 +1,4 @@
-import { clockLabel, clockOffset, elapsedLabel, elapsedParts, msUntilNextMinute } from '@/lib/time';
+import { clockLabel, clockOffset, elapsedLabel, elapsedParts, lastUsedLabel, msUntilNextMinute } from '@/lib/time';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -55,5 +55,19 @@ describe('elapsedParts', () => {
 
   it('数字がなければ、そのまま1つにする', () => {
     expect(elapsedParts('たった今')).toEqual([{ text: 'たった今', number: false }]);
+  });
+});
+
+describe('最後に使った日', () => {
+  const lastUsedAt = '2026-12-09T10:00:00Z';
+
+  // サーバーは1日単位でしか記録しないため、2日未満は「最近」にまとめる
+  it.each([
+    ['2026-12-09T10:00:00Z', '最近使っています'],
+    ['2026-12-11T09:59:59Z', '最近使っています'],
+    ['2026-12-11T10:00:00Z', '2日前に使いました'],
+    ['2026-12-21T10:00:00Z', '12日前に使いました'],
+  ])('%s に見ると「%s」', (now, label) => {
+    expect(lastUsedLabel(lastUsedAt, at(now))).toBe(label);
   });
 });
