@@ -230,6 +230,33 @@ describe('useHistory', () => {
     );
   });
 
+  it('「全員」の記録のうち、確認してから1人分だけ消す。残りの子は、開いたまま直せる', async () => {
+    const alert = answerConfirm('confirm');
+    const { result } = await renderHistory();
+    holdResponses('DELETE');
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onDeleteItem('f2'));
+
+    expect(alert).toHaveBeenCalledWith('ももの記録を削除しますか？', 'あおの記録は残ります。', expect.anything(), expect.anything());
+    await waitFor(() => expect(result.current.editor?.items.map((item) => item.childName)).toEqual(['あお']));
+    expect(result.current.editor?.title).toBe('あおの記録を直す');
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/feedings\/f2$/), expect.objectContaining({ method: 'DELETE' })),
+    );
+  });
+
+  it('1人分を消すのをやめたら、何も消さない', async () => {
+    answerConfirm('cancel');
+    const { result } = await renderHistory();
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onDeleteItem('f2'));
+
+    expect(result.current.editor?.items).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }));
+  });
+
   it('後追いの記録が届いたら、一覧に足し、続けて直せるよう入力を開く', async () => {
     const { result } = await renderHistory();
     await act(() => result.current.onAdd());

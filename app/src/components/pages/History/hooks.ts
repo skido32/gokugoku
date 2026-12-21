@@ -105,6 +105,12 @@ export const useHistory = () => {
     onSettled: refresh,
   });
 
+  const removeOne = useMutation({
+    mutationFn: (feedingId: string) => api.deleteFeeding(requireToken(queryClient), feedingId),
+    onError: (failure) => setError(errorMessage(failure)),
+    onSettled: refresh,
+  });
+
   const remove = useMutation({
     mutationFn: (operationId: string) => api.undoOperation(requireToken(queryClient), operationId),
     onError: (failure) => setError(errorMessage(failure)),
@@ -172,6 +178,24 @@ export const useHistory = () => {
     setError(null);
     await patchFeedings(queryClient, (feeding) => (feeding.operation_id === operationId ? null : feeding));
     remove.mutate(operationId);
+  };
+
+  // 「全員」の記録のうち、1人分だけ消す(1人は飲まなかった、など。F-FEED-8)。残りの子の入力は、開いたまま続けられる
+  const onDeleteItem = async (feedingId: string) => {
+    const target = editingFeedings.find((feeding) => feeding.id === feedingId);
+    if (!target) return;
+    const name = childById.get(target.child_id)?.name ?? '';
+    const others = editingFeedings.filter((feeding) => feeding.id !== feedingId).map((feeding) => childById.get(feeding.child_id)?.name).filter(Boolean);
+    const ok = await confirm({
+      title: `${name}の記録を削除しますか？`,
+      message: others.length > 0 ? `${others.join('と')}の記録は残ります。` : undefined,
+      confirmLabel: '削除する',
+      destructive: true,
+    });
+    if (!ok) return;
+    setError(null);
+    await patchFeedings(queryClient, (feeding) => (feeding.id === feedingId ? null : feeding));
+    removeOne.mutate(feedingId);
   };
 
   // 後追いの記録が届いた。一覧に足し、続けて種類・量・時刻を直せるよう、入力を開く
@@ -251,6 +275,7 @@ export const useHistory = () => {
     onCloseEditor: () => setEditing(null),
     onSaveEditor,
     onDelete,
+    onDeleteItem,
   };
 
   // 子どもごとの、その日の回数。「全員」の記録は、子どもそれぞれに1回と数える。絞り込んでいれば、その子だけ
