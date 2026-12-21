@@ -36,7 +36,6 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, e
       footer={
         <View style={styles.footer}>
           <Text style={[styles.consent, { color: colors.textMuted }]}>
-            「次へ」を押すと、
             <Text accessibilityRole="link" onPress={onOpenTerms} style={[styles.consentLink, { color: colors.accent }]}>
               利用規約
             </Text>
@@ -44,7 +43,7 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, e
             <Text accessibilityRole="link" onPress={onOpenPrivacy} style={[styles.consentLink, { color: colors.accent }]}>
               プライバシーポリシー
             </Text>
-            に同意したことになります
+            に同意して進みます
           </Text>
           <Button label="次へ" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />
         </View>
