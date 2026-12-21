@@ -2,8 +2,6 @@ class Membership < ApplicationRecord
   belongs_to :user
   belongs_to :family
 
-  self.ignored_columns += [ "role" ] # 役割はなくした(F-FAM-2)。列は次の変更で消す
-
   validate :family_has_room, on: :create
 
   # 家族から抜ける(外される・退出する。F-FAM-6)。
