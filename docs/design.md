@@ -74,7 +74,6 @@ erDiagram
     uuid id PK
     uuid user_id UK
     uuid family_id
-    string role
   }
   children {
     uuid id PK
@@ -124,7 +123,7 @@ erDiagram
 
 主キーはすべて UUID v4(PostgreSQL の `gen_random_uuid()`)とする。連番にしないのは、ID から件数や順序が推測されるのを避けるため。v7 は作成時刻が ID に含まれ、この目的に反するので使わない(データ量が小さく、v7 の利点であるインデックスの局所性も効かない)。
 
-種類や役割などの決まった値(`kind`, `default_feeding_kind`, `role`, `color`)は、**文字列 + CHECK 制約**で持つ。
+種類や役割などの決まった値(`kind`, `default_feeding_kind`, `color`)は、**文字列 + CHECK 制約**で持つ。
 - 整数の enum にしない理由: DB やログで値の意味が読めず、定義の順番を変えると既存データの意味が変わるため。
 - PostgreSQL の enum 型にしない理由: 値の追加に `ALTER TYPE` が要り、一度足した値を消せないため。CHECK なら貼り直すだけで済む。
 - Rails の enum(または inclusion の検証)に加えて CHECK を置き、Rails を通らない書き込みでも不正な値を防ぐ。
@@ -157,7 +156,6 @@ erDiagram
 |---|---|---|
 | user_id | uuid | NOT NULL, **UNIQUE**(MVP は1家族のみ。F-FAM-5) |
 | family_id | uuid | NOT NULL, FK |
-| role | string | NULL 可、CHECK(`owner` / `member`)。**使わない**(F-FAM-2 で役割をなくした)。破壊的変更の2段階に従い、まず NULL を許してアプリから読み書きしなくし、次の変更で列を消す |
 
 利用者の削除・家族の削除で、所属も消える(ON DELETE CASCADE)。
 
