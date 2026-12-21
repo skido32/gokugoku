@@ -5,9 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 import { BackButton } from '@/components/BackButton';
 import { Button } from '@/components/Button';
 import { FormScreen } from '@/components/FormScreen';
+import { KindSegment } from '@/components/KindSegment';
 import { TextField } from '@/components/TextField';
 import { childPalette, fonts, sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { FeedingKind } from '@/lib/api';
 import { CHILD_NAME_MAX_LENGTH, FAMILY_NAME_MAX_LENGTH } from '@/lib/name';
 
 import type { ChildDraft } from './hooks';
@@ -18,6 +20,7 @@ type Props = {
   familyNameError: string | null;
   childFields: ChildDraft[];
   onChangeChildName: (key: number, name: string) => void;
+  onChangeChildKind: (key: number, kind: FeedingKind) => void;
   canAddChild: boolean;
   onAddChild: () => void;
   canRemoveChild: boolean;
@@ -37,6 +40,7 @@ export const CreateFamilyPresenter: FC<Props> = ({
   familyNameError,
   childFields,
   onChangeChildName,
+  onChangeChildKind,
   canAddChild,
   onAddChild,
   canRemoveChild,
@@ -75,9 +79,10 @@ export const CreateFamilyPresenter: FC<Props> = ({
         <Text style={[styles.note, { color: colors.textMuted }]}>
           ニックネームでも大丈夫です。1人目はホームの左、2人目は右に並びます。
         </Text>
+        <Text style={[styles.note, { color: colors.textMuted }]}>授乳ボタンは、名前の下で選んだ種類で記録します。あとから変えられます。</Text>
         {childFields.map((child, index) => (
+          <View key={child.key} style={styles.child}>
           <TextField
-            key={child.key}
             label={`${index + 1}人目`}
             labelAccessory={<View style={[styles.dot, { backgroundColor: childPalette[scheme][child.color].fill }]} />}
             trailing={
@@ -102,6 +107,13 @@ export const CreateFamilyPresenter: FC<Props> = ({
             returnKeyType={index === childFields.length - 1 ? 'done' : 'next'}
             onSubmitEditing={index === childFields.length - 1 ? onSubmit : undefined}
           />
+          <KindSegment
+            value={child.kind}
+            onChange={(kind) => onChangeChildKind(child.key, kind)}
+            accessibilityLabel={`${index + 1}人目のいつもの種類`}
+            compact
+          />
+          </View>
         ))}
         {canAddChild && (
           <Pressable accessibilityRole="button" onPress={onAddChild} style={styles.add}>
@@ -126,6 +138,7 @@ const styles = StyleSheet.create({
   section: { gap: 14, marginTop: 28 },
   sectionTitle: { fontSize: 16, fontWeight: '700' },
   note: { fontSize: 13, lineHeight: 20, marginTop: -6 },
+  child: { gap: 8 },
   dot: { width: 14, height: 14, borderRadius: 7 },
   remove: { width: sizes.minTouch, height: sizes.minTouch, alignItems: 'center', justifyContent: 'center' },
   add: { alignSelf: 'flex-start', minHeight: sizes.minTouch, flexDirection: 'row', alignItems: 'center', gap: 6 },
