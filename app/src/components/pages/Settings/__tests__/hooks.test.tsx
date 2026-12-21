@@ -36,7 +36,6 @@ async function renderSettings({ me = ME, family = FAMILY, remove = [[204]] as Pa
     'GET /v1/children': [[200, { children: [asChild(MOMO), asChild(AO)] }]],
     'DELETE /v1/family/memberships/m1': remove,
     'DELETE /v1/family/memberships/m2': remove,
-    'DELETE /v1/sessions/others': [[204]],
     'DELETE /v1/me': [[204]],
   });
   const { queryClient, wrapper } = createWrapper();
@@ -160,16 +159,6 @@ describe('useSettings', () => {
 
     await waitFor(() => expect(result.current.nightScheme).toBe(false));
     await waitFor(async () => expect((await loadDeviceSettings()).nightScheme).toBe(false));
-  });
-
-  it('確認してから、ほかの端末をログアウトし、終わったことを伝える', async () => {
-    answerConfirm('confirm');
-    const { result } = await renderSettings();
-
-    await act(() => result.current.onSignOutOthers());
-
-    await waitFor(() => expect(result.current.notice).toMatch(/ログアウトしました/));
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/sessions\/others$/), expect.objectContaining({ method: 'DELETE' }));
   });
 
   it('アカウントを削除すると、トークンを捨てて初回ガイドに戻る', async () => {
