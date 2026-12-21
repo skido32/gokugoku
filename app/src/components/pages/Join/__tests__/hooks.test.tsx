@@ -51,7 +51,7 @@ describe('useJoin', () => {
     await act(() => result.current.onJoin());
 
     await waitFor(() =>
-      expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1', name: '山田家', role: 'member' } }),
+      expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1', name: '山田家' } }),
     );
     expect(requestOf(1)).toMatchObject({ method: 'POST', body: { code: 'ABCDEFGH' } });
     expect(requestOf(1).url).toMatch(/\/v1\/invitations\/accept$/);

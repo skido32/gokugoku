@@ -30,7 +30,7 @@ export const useJoin = (initialCode = '') => {
       const token = requireToken(queryClient);
       return api.acceptInvitation(token, value).catch((error) => recoverJoinedFamily(token, error));
     },
-    onSuccess: (family) => enterFamily(queryClient, family, 'role' in family ? family.role : 'member'),
+    onSuccess: (family) => enterFamily(queryClient, family),
   });
 
   const confirming = preview.data !== undefined;

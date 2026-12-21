@@ -42,8 +42,8 @@ describe('useSession', () => {
     const { result, queryClient } = await renderSession();
     await waitFor(() => expect(result.current.status).toBe('onboarding'));
 
-    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }, 'owner', { inviting: true }));
-    await waitFor(() => expect(result.current.me?.family).toEqual({ id: 'f1', name: '山田家', role: 'owner' }));
+    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }, { inviting: true }));
+    await waitFor(() => expect(result.current.me?.family).toEqual({ id: 'f1', name: '山田家' }));
     expect(result.current.status).toBe('onboarding');
 
     await act(() => finishOnboarding(queryClient));
@@ -56,7 +56,7 @@ describe('useSession', () => {
     const { result, queryClient } = await renderSession();
     await waitFor(() => expect(result.current.status).toBe('onboarding'));
 
-    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }, 'member'));
+    await act(() => enterFamily(queryClient, { id: 'f1', name: '山田家' }));
     await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 

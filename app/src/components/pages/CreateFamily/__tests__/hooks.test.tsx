@@ -77,7 +77,7 @@ describe('useCreateFamily', () => {
       method: 'POST',
       body: { family: { name: '山田家', time_zone: 'Asia/Tokyo', children: [{ name: 'あお' }, { name: 'もも' }] } },
     });
-    expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1', role: 'owner' } });
+    expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1' } });
     expect(queryClient.getQueryData(sessionKeys.inviting)).toBe(true);
   });
 

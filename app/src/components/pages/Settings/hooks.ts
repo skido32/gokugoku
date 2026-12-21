@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import type { ChildColor } from '@/constants/theme';
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
+import { useNow } from '@/hooks/use-now';
 import { familyKeys, useChildren, useFamily } from '@/hooks/use-family';
 import { requireToken, sessionKeys, signOut, useSession } from '@/hooks/use-session';
 import { api, type Me } from '@/lib/api';
@@ -12,15 +13,15 @@ import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { KIND_LABELS } from '@/lib/feeding';
 import { appVersion, openSitePage } from '@/lib/site';
+import { lastUsedLabel } from '@/lib/time';
 
 export type ChildRowView = { id: string; name: string; color: ChildColor; kindLabel: string };
 
 export type MemberRowView = {
   id: string; // 所属の ID
   name: string;
-  owner: boolean;
   me: boolean;
-  canRemove: boolean; // オーナーは、自分以外を外せる(F-FAM-6)
+  lastUsed: string | null; // 自分以外の、最後に使った日(古いアカウントを見分けるため。F-FAM-6)
 };
 
 const memberName = (name: string | null) => name ?? '名前なし';
@@ -32,9 +33,9 @@ export const useSettings = () => {
   const family = useFamily();
   const children = useChildren();
   const myId = me?.user.id;
-  const iAmOwner = me?.family?.role === 'owner';
   const memberCount = family.data?.members.length ?? 0;
   const { settings, update } = useDeviceSettings();
+  const now = useNow(0); // 最後に使った日は日にち単位なので、時計のずれは補正しない
 
   const remove = useMutation({
     mutationFn: (membershipId: string) => api.removeMembership(requireToken(queryClient), membershipId),
@@ -112,9 +113,8 @@ export const useSettings = () => {
       return {
         id: member.id,
         name: memberName(member.user.name),
-        owner: member.role === 'owner',
         me: mine,
-        canRemove: iAmOwner && !mine,
+        lastUsed: !mine && member.last_used_at ? lastUsedLabel(member.last_used_at, now) : null,
       };
     }),
     onInvite: () => router.push('/settings/invite'),

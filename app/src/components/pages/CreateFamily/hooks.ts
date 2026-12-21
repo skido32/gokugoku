@@ -37,7 +37,7 @@ export const useCreateFamily = () => {
       return api.createFamily(token, family).catch((error) => recoverJoinedFamily(token, error));
     },
     onSuccess: (family) => {
-      enterFamily(queryClient, family, 'owner', { inviting: true });
+      enterFamily(queryClient, family, { inviting: true });
       router.replace('/invite-partner');
     },
   });
