@@ -17,9 +17,11 @@ type Props = {
   canSubmit: boolean;
   submitting: boolean;
   onSubmit: () => void;
+  onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
 };
 
-export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, error, canSubmit, submitting, onSubmit }) => {
+export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy }) => {
   const { colors } = useTheme();
 
   return (
@@ -31,7 +33,22 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, e
           <Circle cx={340} cy={110} r={3} fill="#F4B8C6" />
         </Svg>
       }
-      footer={<Button label="次へ" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />}>
+      footer={
+        <View style={styles.footer}>
+          <Text style={[styles.consent, { color: colors.textMuted }]}>
+            「次へ」を押すと、
+            <Text accessibilityRole="link" onPress={onOpenTerms} style={[styles.consentLink, { color: colors.accent }]}>
+              利用規約
+            </Text>
+            と
+            <Text accessibilityRole="link" onPress={onOpenPrivacy} style={[styles.consentLink, { color: colors.accent }]}>
+              プライバシーポリシー
+            </Text>
+            に同意したことになります
+          </Text>
+          <Button label="次へ" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />
+        </View>
+      }>
       <View style={styles.hero}>
         <Mascot />
       </View>
@@ -104,4 +121,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: sizes.minTouch, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center' },
   chipLabel: { fontSize: 14 },
   bold: { fontWeight: '700' },
+  footer: { gap: 12 },
+  consent: { fontSize: 12, lineHeight: 20, textAlign: 'center' },
+  consentLink: { fontWeight: '700', textDecorationLine: 'underline' },
 });

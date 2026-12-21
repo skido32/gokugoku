@@ -6,6 +6,7 @@ import { getToken, sessionKeys, signIn, useSession } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
 import { normalizeName, validateName, type NameError } from '@/lib/name';
+import { openSitePage } from '@/lib/site';
 
 export const NAME_SUGGESTIONS = ['ママ', 'パパ', 'おばあちゃん'];
 
@@ -49,6 +50,9 @@ export const useWelcome = () => {
     onSubmit: () => {
       if (validation === null) submit.mutate(normalizeName(name));
     },
+    // はじめる前に、規約とポリシーを開けるようにする(ui-brief.md 5.2)
+    onOpenTerms: () => openSitePage('terms'),
+    onOpenPrivacy: () => openSitePage('privacy'),
   };
 };
 

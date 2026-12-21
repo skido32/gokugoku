@@ -11,6 +11,8 @@ function renderWelcome(overrides: Partial<Parameters<typeof WelcomePresenter>[0]
     canSubmit: false,
     submitting: false,
     onSubmit: jest.fn(),
+    onOpenTerms: jest.fn(),
+    onOpenPrivacy: jest.fn(),
     ...overrides,
   };
   return { props, view: render(<WelcomePresenter {...props} />) };
@@ -34,6 +36,17 @@ describe('WelcomePresenter', () => {
 
     expect(props.onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: '次へ' })).toBeDisabled();
+  });
+
+  it('利用規約とプライバシーポリシーを開ける', async () => {
+    const { props, view } = renderWelcome();
+    await view;
+
+    await fireEvent.press(screen.getByRole('link', { name: '利用規約' }));
+    await fireEvent.press(screen.getByRole('link', { name: 'プライバシーポリシー' }));
+
+    expect(props.onOpenTerms).toHaveBeenCalled();
+    expect(props.onOpenPrivacy).toHaveBeenCalled();
   });
 
   it('エラーがあれば、説明の代わりに出す', async () => {

@@ -39,6 +39,10 @@ type Props = {
   deletingAccount: boolean;
   notice: string | null;
   accountError: string | null;
+  onOpenSupport: () => void;
+  onOpenPrivacy: () => void;
+  onOpenTerms: () => void;
+  appVersion: string | null;
 };
 
 export const SettingsPresenter: FC<Props> = ({
@@ -67,6 +71,10 @@ export const SettingsPresenter: FC<Props> = ({
   deletingAccount,
   notice,
   accountError,
+  onOpenSupport,
+  onOpenPrivacy,
+  onOpenTerms,
+  appVersion,
 }) => {
   const { colors } = useTheme();
 
@@ -131,6 +139,13 @@ export const SettingsPresenter: FC<Props> = ({
             {accountError ?? notice}
           </Text>
         ) : null}
+
+        <Section title="このアプリについて">
+          <LinkRow label="サポート・お問い合わせ" chevron onPress={onOpenSupport} />
+          <LinkRow label="プライバシーポリシー" chevron onPress={onOpenPrivacy} />
+          <LinkRow label="利用規約" chevron onPress={onOpenTerms} />
+        </Section>
+        {appVersion ? <Text style={[styles.version, { color: colors.textMuted }]}>ゴクゴク {appVersion}</Text> : null}
       </ScrollView>
     </Screen>
   );
@@ -141,4 +156,5 @@ const styles = StyleSheet.create({
   error: { fontSize: 13, lineHeight: 20 },
   notice: { borderRadius: sizes.radius.input, padding: 14 },
   noticeText: { fontSize: 13, lineHeight: 20 },
+  version: { fontSize: 12, textAlign: 'center' },
 });

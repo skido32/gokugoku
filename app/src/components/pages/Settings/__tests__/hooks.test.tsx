@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 
 import { useSettings } from '@/components/pages/Settings/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
@@ -13,6 +14,7 @@ import { loadDeviceSettings } from '@/lib/device-settings';
 import { createWrapper, fetchMock, secureStore, serve, TOKEN_KEY } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(() => Promise.resolve()) }));
 
 const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
 const FAMILY = {
@@ -188,5 +190,17 @@ describe('useSettings', () => {
     await act(() => result.current.onDeleteAccount());
 
     expect(alert).toHaveBeenCalledWith('アカウントを削除しますか？', expect.stringContaining('子どもと記録もすべて消えます'), expect.anything(), expect.anything());
+  });
+
+  it('サポート・プライバシーポリシー・利用規約を、アプリの中のブラウザで開く', async () => {
+    const { result } = await renderSettings();
+
+    await act(() => result.current.onOpenSupport());
+    await act(() => result.current.onOpenPrivacy());
+    await act(() => result.current.onOpenTerms());
+
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(1, 'https://gokugoku.skido.dev/support');
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(2, 'https://gokugoku.skido.dev/privacy');
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(3, 'https://gokugoku.skido.dev/terms');
   });
 });

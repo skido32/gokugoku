@@ -12,6 +12,7 @@ import { MAX_CHILDREN } from '@/lib/child';
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { KIND_LABELS } from '@/lib/feeding';
+import { appVersion, openSitePage } from '@/lib/site';
 
 export type ChildRowView = { id: string; name: string; color: ChildColor; kindLabel: string };
 
@@ -25,7 +26,7 @@ export type MemberRowView = {
 
 const memberName = (name: string | null) => name ?? '名前なし';
 
-// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待、この端末、アカウント
+// 設定(ui-brief.md 5.4)。子ども、家族のメンバー、招待、この端末、アカウント、このアプリについて
 export const useSettings = () => {
   const queryClient = useQueryClient();
   const { me } = useSession();
@@ -155,5 +156,9 @@ export const useSettings = () => {
     notice,
     error: remove.error ? errorMessage(remove.error) : null,
     accountError: accountFailure ? errorMessage(accountFailure) : null,
+    onOpenSupport: () => openSitePage('support'),
+    onOpenPrivacy: () => openSitePage('privacy'),
+    onOpenTerms: () => openSitePage('terms'),
+    appVersion: appVersion(),
   };
 };
