@@ -6,8 +6,7 @@ import { getToken, sessionKeys, signIn, useSession } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
 import { normalizeName, validateName, type NameError } from '@/lib/name';
-
-export const NAME_SUGGESTIONS = ['ママ', 'パパ', 'おばあちゃん'];
+import { openSitePage } from '@/lib/site';
 
 const NAME_ERRORS: Record<NameError, string> = {
   blank: '呼び名を入れてください',
@@ -41,7 +40,6 @@ export const useWelcome = () => {
   return {
     name,
     setName,
-    suggestions: NAME_SUGGESTIONS,
     // 長すぎるときは、入力中から知らせる。空のときは、ボタンを押せなくするだけにする
     error: validation === 'too_long' ? NAME_ERRORS.too_long : submit.error ? errorMessage(submit.error) : null,
     canSubmit: validation === null,
@@ -49,6 +47,11 @@ export const useWelcome = () => {
     onSubmit: () => {
       if (validation === null) submit.mutate(normalizeName(name));
     },
+    // はじめる前に、規約とポリシーを開けるようにする(ui-brief.md 5.2)
+    onOpenTerms: () => openSitePage('terms'),
+    onOpenPrivacy: () => openSitePage('privacy'),
+    // 引き継ぐと前の端末の呼び名が戻るため、呼び名を入れずに進める(使わない利用者を作らない)
+    onTransfer: () => router.push('/transfer'),
   };
 };
 
