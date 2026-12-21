@@ -6,7 +6,6 @@ function renderWelcome(overrides: Partial<Parameters<typeof WelcomePresenter>[0]
   const props = {
     name: '',
     onChangeName: jest.fn(),
-    suggestions: ['ママ', 'パパ'],
     error: null,
     canSubmit: false,
     submitting: false,
@@ -19,15 +18,6 @@ function renderWelcome(overrides: Partial<Parameters<typeof WelcomePresenter>[0]
 }
 
 describe('WelcomePresenter', () => {
-  it('候補を押すと、その呼び名が入る', async () => {
-    const { props, view } = renderWelcome();
-    await view;
-
-    await fireEvent.press(screen.getByRole('button', { name: 'パパ' }));
-
-    expect(props.onChangeName).toHaveBeenCalledWith('パパ');
-  });
-
   it('送れないときは「次へ」を押せない', async () => {
     const { props, view } = renderWelcome({ canSubmit: false });
     await view;

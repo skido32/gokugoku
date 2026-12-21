@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
@@ -12,7 +12,6 @@ import { useTheme } from '@/hooks/use-theme';
 type Props = {
   name: string;
   onChangeName: (name: string) => void;
-  suggestions: string[];
   error: string | null;
   canSubmit: boolean;
   submitting: boolean;
@@ -21,7 +20,7 @@ type Props = {
   onOpenPrivacy: () => void;
 };
 
-export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy }) => {
+export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy }) => {
   const { colors } = useTheme();
 
   return (
@@ -77,30 +76,8 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, suggestions, e
           style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.focus, color: colors.text }]}
         />
         <Text style={[styles.help, { color: error ? colors.accent : colors.textMuted }]} accessibilityLiveRegion="polite">
-          {error ?? `記録した人として、家族に表示されます(${NAME_MAX_LENGTH}文字まで)`}
+          {error ?? '記録した人として、家族に表示されます'}
         </Text>
-        <View style={styles.chips}>
-          {suggestions.map((suggestion) => {
-            const selected = suggestion === name.trim();
-            return (
-              <Pressable
-                key={suggestion}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => onChangeName(suggestion)}
-                style={[
-                  styles.chip,
-                  selected
-                    ? { backgroundColor: colors.accent }
-                    : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-                ]}>
-                <Text style={[styles.chipLabel, { color: selected ? colors.onAccent : colors.text }, selected && styles.bold]}>
-                  {suggestion}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
       </View>
     </FormScreen>
   );
@@ -116,10 +93,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '700' },
   input: { minHeight: sizes.button, borderRadius: sizes.radius.input, borderWidth: 2, paddingHorizontal: 16, fontSize: 18 },
   help: { fontSize: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: sizes.minTouch, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center' },
-  chipLabel: { fontSize: 14 },
-  bold: { fontWeight: '700' },
   footer: { gap: 12 },
   consent: { fontSize: 12, lineHeight: 20, textAlign: 'center' },
   consentLink: { fontWeight: '700', textDecorationLine: 'underline' },

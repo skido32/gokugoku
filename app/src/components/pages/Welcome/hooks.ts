@@ -8,8 +8,6 @@ import { errorMessage } from '@/lib/error-message';
 import { normalizeName, validateName, type NameError } from '@/lib/name';
 import { openSitePage } from '@/lib/site';
 
-export const NAME_SUGGESTIONS = ['ママ', 'パパ', 'おばあちゃん'];
-
 const NAME_ERRORS: Record<NameError, string> = {
   blank: '呼び名を入れてください',
   too_long: '20文字までにしてください',
@@ -42,7 +40,6 @@ export const useWelcome = () => {
   return {
     name,
     setName,
-    suggestions: NAME_SUGGESTIONS,
     // 長すぎるときは、入力中から知らせる。空のときは、ボタンを押せなくするだけにする
     error: validation === 'too_long' ? NAME_ERRORS.too_long : submit.error ? errorMessage(submit.error) : null,
     canSubmit: validation === null,
