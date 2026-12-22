@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export type TextFieldProps = {
   label: string;
+  hideLabel?: boolean; // 見出しを画面に出さない(読み上げには使う)。顔のアイコンなどで、何の欄か分かるとき
   labelAccessory?: ReactNode; // 見出しの左に置く印(子どもの色など)
   trailing?: ReactNode; // 入力欄の右に置くボタン(削除など)
   value: string;
@@ -21,6 +22,7 @@ export type TextFieldProps = {
 
 export const TextFieldPresenter: FC<TextFieldProps> = ({
   label,
+  hideLabel = false,
   labelAccessory,
   trailing,
   value,
@@ -39,19 +41,21 @@ export const TextFieldPresenter: FC<TextFieldProps> = ({
 
   return (
     <View style={styles.field}>
-      <View style={styles.labelRow}>
-        {labelAccessory}
-        <Text nativeID={labelId} style={[styles.label, { color: colors.text }]}>
-          {label}
-        </Text>
-      </View>
+      {hideLabel ? null : (
+        <View style={styles.labelRow}>
+          {labelAccessory}
+          <Text nativeID={labelId} style={[styles.label, { color: colors.text }]}>
+            {label}
+          </Text>
+        </View>
+      )}
       <View style={styles.inputRow}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
-          accessibilityLabelledBy={labelId}
+          accessibilityLabelledBy={hideLabel ? undefined : labelId}
           accessibilityLabel={label}
           maxLength={maxLength + 10}
           returnKeyType={returnKeyType}

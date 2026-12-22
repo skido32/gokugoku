@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { CHILD_COLORS, type ChildColor } from '@/constants/theme';
 import { enterFamily, recoverJoinedFamily, requireToken } from '@/hooks/use-session';
-import { api } from '@/lib/api';
+import { api, type FeedingKind } from '@/lib/api';
 import { MAX_CHILDREN } from '@/lib/child';
 import { errorMessage } from '@/lib/error-message';
 import { CHILD_NAME_MAX_LENGTH, FAMILY_NAME_MAX_LENGTH, normalizeName, validateName } from '@/lib/name';
@@ -12,7 +12,9 @@ import { deviceTimeZone } from '@/lib/time-zone';
 
 const INITIAL_CHILDREN = 2; // ふたご向け。1人や3〜4人にも変えられる
 
-export type ChildDraft = { key: number; name: string; color: ChildColor; error: string | null };
+export type ChildDraft = { key: number; name: string; kind: FeedingKind; color: ChildColor; error: string | null };
+
+const DEFAULT_KIND: FeedingKind = 'formula'; // API の既定と同じ(F-CHILD-5)
 
 const tooLong = (name: string, max: number) => (validateName(name, max) === 'too_long' ? `${max}文字までにしてください` : null);
 
@@ -21,8 +23,8 @@ const tooLong = (name: string, max: number) => (validateName(name, max) === 'too
 export const useCreateFamily = () => {
   const queryClient = useQueryClient();
   const [familyName, setFamilyName] = useState('');
-  const [children, setChildren] = useState(() =>
-    Array.from({ length: INITIAL_CHILDREN }, (_, key) => ({ key, name: '' })),
+  const [children, setChildren] = useState<{ key: number; name: string; kind: FeedingKind }[]>(() =>
+    Array.from({ length: INITIAL_CHILDREN }, (_, key) => ({ key, name: '', kind: DEFAULT_KIND })),
   );
   const [nextKey, setNextKey] = useState(INITIAL_CHILDREN);
 
@@ -35,7 +37,7 @@ export const useCreateFamily = () => {
       const family = {
         name: normalizeName(familyName),
         time_zone: deviceTimeZone(),
-        children: filled.map((child) => ({ name: normalizeName(child.name) })),
+        children: filled.map((child) => ({ name: normalizeName(child.name), default_feeding_kind: child.kind })),
       };
       return api.createFamily(token, family).catch((error) => recoverJoinedFamily(token, error));
     },
@@ -67,10 +69,15 @@ export const useCreateFamily = () => {
       setChildren((list) => list.map((child) => (child.key === key ? { ...child, name } : child)));
       submit.reset();
     },
+    // いつもの種類(F-CHILD-5)。母乳の家庭が、最初の記録から「ミルク」にならないように
+    onChangeChildKind: (key: number, kind: FeedingKind) => {
+      setChildren((list) => list.map((child) => (child.key === key ? { ...child, kind } : child)));
+      submit.reset();
+    },
     canAddChild: children.length < MAX_CHILDREN,
     onAddChild: () => {
       if (children.length >= MAX_CHILDREN) return;
-      setChildren((list) => [...list, { key: nextKey, name: '' }]);
+      setChildren((list) => [...list, { key: nextKey, name: '', kind: DEFAULT_KIND }]);
       setNextKey((key) => key + 1);
     },
     canRemoveChild: children.length > 1,

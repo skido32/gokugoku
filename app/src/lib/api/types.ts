@@ -19,7 +19,7 @@ export type Family = {
 export type NewFamily = {
   name: string;
   time_zone: string;
-  children: { name: string }[];
+  children: { name: string; default_feeding_kind?: FeedingKind }[]; // 種類を省くと、ミルク
 };
 
 export type Invitation = { code: string; expires_at: string };
