@@ -21,7 +21,7 @@ flowchart LR
     M[Models]
   end
   DB[(PostgreSQL / Neon)]
-  Web["小さな Web(Cloudflare Pages)<br/>ポリシー・説明・招待リンクの受け口"]
+  Web["小さな Web(Cloudflare Workers の静的配信)<br/>ポリシー・説明・招待リンクの受け口"]
 
   App -- "HTTPS + Bearer" --> C --> S --> M --> DB
   App --- KC
@@ -33,7 +33,7 @@ flowchart LR
 | app | React Native(Expo)/ TypeScript | 画面、トークンの保管、ポーリング、再送 |
 | api | Rails 8.1(API mode) | 認証・認可、ドメインロジック、永続化 |
 | db | PostgreSQL 17 | 永続化 |
-| web | Next.js 16(静的出力) | プライバシーポリシー、説明ページ、招待リンクの受け口(`apple-app-site-association`、`assetlinks.json`) |
+| web | Next.js 16(静的出力) | プライバシーポリシー、説明ページ、招待リンクの受け口(`apple-app-site-association`) |
 | jobs | なし | MVP ではジョブ基盤も、非同期の送信も持たない(4.10) |
 
 ### 1.2 主な設計方針
@@ -220,7 +220,7 @@ erDiagram
 ## 3. API 設計
 
 ### 3.1 共通事項
-- ベースパス: `/v1`。アプリから直接呼ぶ(例: `https://api.<ドメイン>/v1/...`)。
+- ベースパス: `/v1`。アプリから直接呼ぶ(`https://gokugoku-api.skido.dev/v1/...`)。
 - 形式: JSON。時刻は ISO 8601(UTC、`Z` 付き)。
 - 認証: `Authorization: Bearer <token>` のみ。Cookie は使わないため、CSRF 対策は不要。ブラウザから呼ばれる想定がないため、CORS も許可しない。
 - アプリのバージョンをヘッダー(`X-App-Version`)で送る。対応外の古いバージョンには `426` を返し、更新を促せるようにする。
@@ -370,7 +370,7 @@ erDiagram
   - まとめる理由: 子どもは1人以上(F-CHILD-3)。別々に作ると、途中で通信が切れたときに、子どものいない家族が残る。ホームが「子どもがいない」状態を扱わずに済む。
   - 応答が届かずに送り直した場合は、**409** `already_in_family` になる。アプリは、これを「作れていた」とみなして続ける。
 - `POST /v1/families` と `POST /v1/invitations/accept` は、呼び名が未設定なら **422** `name_required`、すでに家族に入っていれば **409** `already_in_family`。どちらも、成功すると家族とメンバーを返す。
-- `POST /v1/family/invitations` は `{ "code": "…(8文字)", "expires_at": "…" }` を返す。家族の誰でも発行できる。リンク(`https://<ドメイン>/invite/<コード>`)はアプリが組み立てる(API がドメインを知らなくてよいように)。満員なら **422** `family_full`。
+- `POST /v1/family/invitations` は `{ "code": "…(8文字)", "expires_at": "…" }` を返す。家族の誰でも発行できる。リンク(`https://gokugoku.skido.dev/invite/<コード>`)はアプリが組み立てる(API がドメインを知らなくてよいように)。満員なら **422** `family_full`。
 - `POST /v1/invitations/preview` は `{ "family": { "name": "…", "members_count": 2 }, "invited_by": { "name": "ママ" } }` を返す。コードは使わない。
 - `GET /v1/family` は、家族と、参加した順のメンバー(`{ "id", "user": { "id", "name" }, "last_used_at" }`)を返す。`last_used_at` は、その人の端末が最後に API を使った時刻(`sessions.last_used_at`。1日単位でしか更新しないため、最大1日古い)。端末をなくした人の古いアカウントを見分けるために使う(F-FAM-6)。
 - `DELETE /v1/family/memberships/:id`: 家族の誰でも、自分もほかの人も外せる(F-FAM-6)。
@@ -562,7 +562,7 @@ app/                         # Expo(expo-router)。Node 24
 - **API の場所**: 本番はビルド時の `EXPO_PUBLIC_API_URL`(`eas.json` の `production` に書く。秘密ではないため)。本番のビルドで渡し忘れたら、起動時に止める(届かない Mac の IP を探し続けるより、すぐ分かるように)。開発中は、開発サーバー(Metro)と同じ Mac の `:3001` を使う(実機からも届くように、Metro の IP を使う)。
 - **ポーリング**: アプリが前面にある間だけ5秒ごと(`AppState` で、背面に回ったら止める)。前面に戻ったら、すぐに取得する。
 - **Web のページ**: サポート・プライバシーポリシー・利用規約は、Web の `https://gokugoku.skido.dev/support`・`/privacy`・`/terms` に置き(`src/lib/site.ts`)、設定と初回ガイドから、アプリの中のブラウザ(`expo-web-browser`)で開く。ストアの審査で、アプリの中からポリシーを開けることが求められるため。外のブラウザに移ると、アプリに戻りにくいため、アプリの中で開く。住所は秘密ではなく、ビルドごとに変えないため、環境変数にしない。招待リンクの `EXPO_PUBLIC_WEB_URL` は、受け口ができたら、こちらにまとめる。
-- **招待リンク**: `https://<ドメイン>/invite/<コード>` を、ユニバーサルリンク(iOS)/ アプリリンク(Android)でアプリに渡す。アプリが入っていなければ、Web の受け口がストアへ案内する。
+- **招待リンク**: `https://gokugoku.skido.dev/invite/<コード>` を、ユニバーサルリンク(iOS)でアプリに渡す。アプリが入っていなければ、Web の受け口がストアへ案内する(5.5)。Android のアプリリンク(`assetlinks.json`)は、Android 版をストアに出すときに足す。
 - **配布**: EAS Build で作り、TestFlight と Google Play の内部テストで、まず家族に配る。軽微な修正は EAS Update(OTA)で出す。
   - バンドル ID / パッケージ名は `com.skido32.gokugoku`(ストアに出すと変えられない)。ビルド番号は EAS が管理する(`appVersionSource: remote`、`autoIncrement`)。
   - 標準の HTTPS 以外の暗号を使わないため、輸出規制の申告は「なし」にする(`usesNonExemptEncryption: false`。TestFlight で毎回聞かれないように)。
@@ -629,6 +629,21 @@ app/                         # Expo(expo-router)。Node 24
   - 起動画面: 同じしずく(夜は目を閉じたもの)。
   - 元の絵は `app/assets/icon-src/` の SVG で持ち、PNG はそこから書き出す。
 
+### 5.5 Web(`web/`)
+- 住所: `https://gokugoku.skido.dev`。ページは、トップ(`/`)、サポート(`/support`)、プライバシーポリシー(`/privacy`)、利用規約(`/terms`)、招待の受け口(`/invite/<コード>`)。見た目は、デザイン案(ダウンロードページ)に合わせる。
+- 作り: Next.js の静的出力(`output: 'export'`)。サーバーで動く処理は持たない。静的出力は Cache Components に対応しないため、使わない。
+- 置き場所: Cloudflare Workers の静的配信(`web/wrangler.jsonc`)。Cloudflare の Git 連携(Workers Builds)で、main に入ったら公開する(API のトークンを GitHub に置かずに済むため)。Pages ではなく Workers にするのは、Cloudflare が新しく作るものには Workers を勧めているため。
+- 文字: 見出しは Zen Maru Gothic、本文は OS の標準の書体(アプリと同じ)。Zen Maru Gothic は `next/font` でビルドのときに取り込み、同じサイトから配る(見る人の通信を Google に送らないため)。
+- 画面のイメージ: トップの画面のイメージは、デザイン案の画面を画像(WebP)にして置く(HTML で組むより軽く、崩れないため)。アプリの見た目が大きく変わったら、撮り直す。
+- 招待の受け口(`/invite/<コード>`):
+  - 静的出力では、コードごとのページを作れない。`/invite/*` をすべて同じページ(`/invite`)で返し(`public/_redirects`)、コードはブラウザで URL から読む。
+  - アプリが入っていれば、ユニバーサルリンクでアプリが開き、このページは出ない。出るのは、アプリが入っていないときと、LINE の中のブラウザなど、ユニバーサルリンクが働かない場所で開いたとき。
+  - 出すもの: 招待されたこと、招待コード(コピーできる)、App Store のボタン、「アプリで開く」ボタン(`gokugoku://invite/<コード>`。アプリが入っているのに、ここに来た人のため)、アプリを入れた後に「招待コードで参加」からコードを入れる手順。
+  - 家族の名前は出さない(API を呼ぶと、コードを知った人に家族の名前が見えてしまうため。参加の確認はアプリで行う)。コードの形(英数字8文字)に合わなければ、「リンクが正しくありません」と出す。
+  - 検索に載せない(`noindex`)。コードは、ページの外(解析など)に送らない。
+- `/.well-known/apple-app-site-association`: `com.skido32.gokugoku` に `/invite/*` だけを渡す。拡張子がないため、`public/_headers` で `Content-Type: application/json` を付ける。
+- 解析のツールや、外部のスクリプトは入れない(プライバシーポリシーのとおり)。
+
 ## 6. セキュリティ・プライバシー
 
 | 観点 | 対策 |
@@ -662,7 +677,7 @@ app/                         # Expo(expo-router)。Node 24
 | 項目 | 方針 |
 |---|---|
 | 環境 | 開発(Docker Compose + Expo の開発ビルド)、本番(Fly.io + Neon) |
-| 本番の構成 | api を Fly.io(Docker、シンガポール `sin`)で動かし、PostgreSQL は Neon の無料プラン(AWS シンガポール `aws-ap-southeast-1`)を使う。Neon には東京の地域がないため、DB と同じ地域に api を置く(1リクエストで DB と何度も往復するため、api と DB の距離を縮めるほうが速い)。web(静的)は Cloudflare Pages に置く。アプリは EAS Build で作り、TestFlight / 内部テストで配る |
+| 本番の構成 | api を Fly.io(Docker、シンガポール `sin`)で動かし、PostgreSQL は Neon の無料プラン(AWS シンガポール `aws-ap-southeast-1`)を使う。Neon には東京の地域がないため、DB と同じ地域に api を置く(1リクエストで DB と何度も往復するため、api と DB の距離を縮めるほうが速い)。web(静的)は Cloudflare Workers の静的配信(Workers Builds の Git 連携)に置く(5.5)。アプリは EAS Build で作り、TestFlight / 内部テストで配る |
 | 本番DBの前提 | アプリは Neon の接続プーラー(PgBouncer のトランザクションモード)経由で `DATABASE_URL` に接続し、`prepared_statements: false` にする。マイグレーションは advisory lock を使うため、直接接続(`DIRECT_DATABASE_URL`)で流す。本番のDBは primary の1つだけで、cache・cable・queue の別DBは使わない(Solid Cache / Queue / Cable、Action Mailer、Active Job は外した) |
 | 設定 | 環境変数で注入。秘匿情報は、ホスティングの Secrets に置く |
 | マイグレーション | デプロイのたびに、Fly の `release_command`(`bin/release`)で1回だけ流す。サーバーの起動では流さない(止まったマシンが起きるたびに流すと、起動が遅くなり、DB も起こすため)。破壊的変更は2段階で行う |
