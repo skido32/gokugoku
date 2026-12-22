@@ -57,6 +57,7 @@ export const api = {
     request<FeedingResult>('/v1/feedings', { method: 'POST', token, body: feeding }),
   updateFeeding: (token: string, id: string, feeding: { kind?: FeedingKind; amount_ml?: number | null; fed_at?: string }) =>
     request<Feeding>(`/v1/feedings/${id}`, { method: 'PATCH', token, body: { feeding } }),
+  deleteFeeding: (token: string, id: string) => request<void>(`/v1/feedings/${id}`, { method: 'DELETE', token }),
   undoOperation: (token: string, operationId: string) =>
     request<void>(`/v1/feedings/operations/${operationId}`, { method: 'DELETE', token }),
 };
