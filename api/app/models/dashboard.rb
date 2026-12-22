@@ -17,7 +17,7 @@ class Dashboard
   end
 
   def recent_feedings
-    @recent_feedings ||= FeedingHistory.new(@family, now:).since(now - RECENT_WINDOW)
+    @recent_feedings ||= FeedingHistory.new(@family).since(now - RECENT_WINDOW)
   end
 
   # 履歴の続き(24時間より前)を読むためのカーソル
@@ -56,7 +56,7 @@ class Dashboard
 
   private
     def active_events
-      @family.feeding_events.active.where(fed_at: (now - FeedingEvent::RETENTION)..)
+      @family.feeding_events.active
     end
 
     def amount_events

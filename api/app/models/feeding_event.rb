@@ -3,7 +3,7 @@ class FeedingEvent < ApplicationRecord
   CLIENT_REQUEST_ID_MAX_LENGTH = 64
   # ミルク / 母乳 / 混合(母乳のあとにミルクを足す)
   KINDS = %w[formula breast mixed].freeze
-  RETENTION = 90.days # 保持期間(F-DATA-3)
+  BACKFILL_LIMIT = 1.year # これより前の時刻は、打ち間違いとして受け付けない(F-DATA-4)
   DELETED_GRACE = 24.hours # 論理削除してから、物理削除するまで
   CLOCK_SKEW = 2.minutes # 端末の時計のずれとして許す、未来の時刻
   DUPLICATE_WINDOW = 5.minutes # 他の人の記録を「重複かも」と知らせる範囲(F-FEED-10)
@@ -56,8 +56,8 @@ class FeedingEvent < ApplicationRecord
       now = Time.current
       if fed_at > now + CLOCK_SKEW
         errors.add(:fed_at, :in_future)
-      elsif fed_at < now - RETENTION
-        errors.add(:fed_at, :too_old) # 保持期間より前は受け付けない(F-DATA-4)
+      elsif fed_at < now - BACKFILL_LIMIT
+        errors.add(:fed_at, :too_old)
       end
     end
 

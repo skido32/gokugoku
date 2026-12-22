@@ -22,13 +22,13 @@ const posts = () => fetchMock.mock.calls.filter(([, init]) => init.method === 'P
 describe('useAddFeeding', () => {
   const created = feedingResult('op9', [feeding({ id: 'f9', child_id: MOMO.id, fed_at: '2026-12-01T01:30:00.000Z' })]);
 
-  it('全員を選び、今の時刻から始める。選べるのは90日前から今まで', async () => {
+  it('全員を選び、今の時刻から始める。選べるのは1年前から今まで', async () => {
     const { result } = await renderAddFeeding([[201, created]]);
 
     expect(result.current.choices.map((choice) => choice.selected)).toEqual([true, true]);
     expect(result.current.fedAt).toEqual(NOW);
     expect(result.current.maximumDate).toEqual(NOW);
-    expect(NOW.getTime() - result.current.minimumDate.getTime()).toBeLessThan(90 * 24 * 60 * 60_000);
+    expect(NOW.getTime() - result.current.minimumDate.getTime()).toBeLessThan(365 * 24 * 60 * 60_000);
   });
 
   it('選んだ子と時刻で記録する。種類は送らない(いつもの種類)', async () => {

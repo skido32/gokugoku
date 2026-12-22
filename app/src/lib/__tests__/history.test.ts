@@ -21,6 +21,10 @@ describe('dayLabel', () => {
     expect(dayLabel('2026-11-30', now, TOKYO)).toBe('昨日');
     expect(dayLabel('2026-11-29', now, TOKYO)).toBe('11月29日(日)');
   });
+
+  it('去年より前の日には、年を添える', () => {
+    expect(dayLabel('2025-12-31', now, TOKYO)).toBe('2025年12月31日(水)');
+  });
 });
 
 describe('groupHistory', () => {

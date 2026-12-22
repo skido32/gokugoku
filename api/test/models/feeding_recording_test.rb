@@ -115,23 +115,23 @@ class FeedingRecordingTest < ActiveSupport::TestCase
     assert_equal tapped_at, record(fed_at: tapped_at).events.first.fed_at
   end
 
-  test "保持期間(90日)より前の時刻は受け付けない" do
+  test "1年より前の時刻は、打ち間違いとして受け付けない" do
     freeze_time
 
-    assert record(fed_at: 90.days.ago).created
-    error = assert_raises(ActiveRecord::RecordInvalid) { record(fed_at: 90.days.ago - 1.second) }
+    assert record(fed_at: 1.year.ago).created
+    error = assert_raises(ActiveRecord::RecordInvalid) { record(fed_at: 1.year.ago - 1.second) }
     assert error.record.errors.added?(:fed_at, :too_old)
   end
 
-  test "記録するときに、その家族の保持期間を過ぎた記録を消す" do
+  test "記録しても、古い記録は消さない" do
     old = FeedingEvent.new(
-      family: families(:ours), child: children(:elder), recorded_by: users(:papa), fed_at: 91.days.ago,
+      family: families(:ours), child: children(:elder), recorded_by: users(:papa), fed_at: 2.years.ago,
       kind: :formula, operation_id: SecureRandom.uuid, client_request_id: "old"
     ).tap { it.save!(validate: false) }
 
     record
 
-    assert_not FeedingEvent.exists?(old.id)
+    assert FeedingEvent.exists?(old.id)
   end
 
   test "同じ子に、他の人が5分以内に記録していたら、記録した上で知らせる" do

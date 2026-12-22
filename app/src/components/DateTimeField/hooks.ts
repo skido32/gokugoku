@@ -11,7 +11,7 @@ type Options = {
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-// 欄に出す日付(「12月19日(金)」)。選べるのは90日の範囲なので、年は出さない
+// 欄に出す日付(「12月19日(金)」)。選べるのは1年前から今までなので、年は出さない
 export function dateText(value: Date): string {
   return `${value.getMonth() + 1}月${value.getDate()}日(${WEEKDAYS[value.getDay()]})`;
 }

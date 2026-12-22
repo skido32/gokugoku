@@ -84,7 +84,7 @@ export const AddFeedingPresenter: FC<Props> = ({
             value={fedAt}
             minimumDate={minimumDate}
             maximumDate={maximumDate}
-            hint="未来の時刻と、90日より前は選べません"
+            hint="未来の時刻と、1年より前は選べません"
             onChange={onChangeFedAt}
           />
           <Text style={[styles.hint, { color: colors.textMuted }]}>
