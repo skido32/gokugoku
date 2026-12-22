@@ -1,0 +1,11 @@
+# 拡張子がないため、JSON として返す(iOS のユニバーサルリンク)
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+# 招待のページは検索に載せない。コードを外のサイトに送らない
+/invite/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+
+/*
+  X-Content-Type-Options: nosniff
