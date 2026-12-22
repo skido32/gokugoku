@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { initialAmount, parseAmount, stepAmount } from '@/lib/amount';
+import { parseAmount, stepAmount } from '@/lib/amount';
 import type { AmountSuggestion, FeedingKind } from '@/lib/api';
 import type { FeedingEdit } from '@/lib/home-view';
 
@@ -13,19 +13,17 @@ export type EditorItem = {
   suggestions: Partial<Record<FeedingKind, AmountSuggestion>>;
 };
 
-export type Draft = { kind: FeedingKind; amount: number | null; touched: boolean };
+export type Draft = { kind: FeedingKind; amount: number | null };
 
 // 長押しで続けて増減する。押し続けるほど速くする(design.md 4.12)
 const REPEAT_START_MS = 150;
 const REPEAT_FAST_MS = 60;
 const REPEAT_FAST_AFTER = 8;
 
-// 量・種類の入力(F-FEED-4, F-FEED-13)。複数の子を1画面で直せる
-const initialDraft = (item: EditorItem): Draft => ({
-  kind: item.kind,
-  amount: item.amountMl ?? initialAmount(item.kind, item.suggestions),
-  touched: item.amountMl !== null,
-});
+// 量・種類の入力(F-FEED-4, F-FEED-13)。複数の子を1画面で直せる。
+// 量は、記録にある量から始める(なければ空)。前回の量を最初から入れると、自分で入れた値と見分けられず、
+// 時刻や種類だけ直したときにも保存されてしまうため。前回の量は「よく使う量」に印を付けて出す
+const initialDraft = (item: EditorItem): Draft => ({ kind: item.kind, amount: item.amountMl });
 
 // fedAt を渡すと、時刻も直せる(履歴。ホームの記録した直後では、時刻は直さない)
 export const useAmountEditor = (items: EditorItem[], initialFedAt?: string) => {
@@ -51,7 +49,7 @@ export const useAmountEditor = (items: EditorItem[], initialFedAt?: string) => {
   };
 
   const step = (feedingId: string, direction: 1 | -1) =>
-    update(feedingId, (draft) => ({ amount: stepAmount(draft.amount, direction), touched: true }));
+    update(feedingId, (draft) => ({ amount: stepAmount(draft.amount, direction) }));
 
   return {
     drafts,
@@ -59,11 +57,7 @@ export const useAmountEditor = (items: EditorItem[], initialFedAt?: string) => {
     onChangeFedAt: setFedAt,
     // 時刻を変えたときだけ返す(変えていなければ送らない)
     changedFedAt: (): string | null => (fedAt && fedAt.toISOString() !== initialFedAt ? fedAt.toISOString() : null),
-    // 種類を変えたとき、まだ量を触っていなければ、その種類の前回の量にする
-    onChangeKind: (feedingId: string, kind: FeedingKind) => {
-      const item = items.find((candidate) => candidate.feedingId === feedingId)!;
-      update(feedingId, (draft) => (draft.touched ? { kind } : { kind, amount: initialAmount(kind, item.suggestions) }));
-    },
+    onChangeKind: (feedingId: string, kind: FeedingKind) => update(feedingId, () => ({ kind })),
     onStep: step,
     onStartRepeat: (feedingId: string, direction: 1 | -1) => {
       stopRepeat();
@@ -76,8 +70,8 @@ export const useAmountEditor = (items: EditorItem[], initialFedAt?: string) => {
       tick();
     },
     onStopRepeat: stopRepeat,
-    onChangeText: (feedingId: string, text: string) => update(feedingId, () => ({ amount: parseAmount(text), touched: true })),
-    onChoose: (feedingId: string, amount: number) => update(feedingId, () => ({ amount, touched: true })),
+    onChangeText: (feedingId: string, text: string) => update(feedingId, () => ({ amount: parseAmount(text) })),
+    onChoose: (feedingId: string, amount: number) => update(feedingId, () => ({ amount })),
     // 送る内容。母乳は量を持たない
     edits: (): Record<string, FeedingEdit> =>
       Object.fromEntries(

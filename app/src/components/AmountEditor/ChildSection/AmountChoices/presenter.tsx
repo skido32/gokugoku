@@ -6,11 +6,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 export type AmountChoicesProps = {
   choices: number[];
+  last: number | null; // 前回の量。印を付ける
   selected: number | null;
   onChoose: (amount: number) => void;
 };
 
-export const AmountChoicesPresenter: FC<AmountChoicesProps> = ({ choices, selected, onChoose }) => {
+export const AmountChoicesPresenter: FC<AmountChoicesProps> = ({ choices, last, selected, onChoose }) => {
   const { colors } = useTheme();
 
   return (
@@ -22,13 +23,14 @@ export const AmountChoicesPresenter: FC<AmountChoicesProps> = ({ choices, select
             key={choice}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={`${choice}ml`}
+            accessibilityLabel={choice === last ? `${choice}ml、前回の量` : `${choice}ml`}
             onPress={() => onChoose(choice)}
             style={[
               styles.chip,
               active ? { backgroundColor: colors.accentSoft, borderColor: colors.accent } : { backgroundColor: colors.surface, borderColor: colors.border },
             ]}>
             <Text style={[styles.label, { color: colors.text }, active && styles.bold]}>{choice}</Text>
+            {choice === last ? <Text style={[styles.last, { color: colors.accent }]}>前回</Text> : null}
           </Pressable>
         );
       })}
@@ -41,4 +43,5 @@ const styles = StyleSheet.create({
   chip: { minWidth: 60, minHeight: sizes.minTouch, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.roundedMedium, fontSize: 17 },
   bold: { fontWeight: '700' },
+  last: { fontSize: 10, fontWeight: '700', lineHeight: 12 },
 });

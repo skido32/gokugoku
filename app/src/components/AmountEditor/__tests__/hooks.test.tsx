@@ -17,29 +17,28 @@ async function renderEditor(items: EditorItem[]) {
 }
 
 describe('useAmountEditor', () => {
-  it('最初の値は、同じ種類の前回の量。量があればその量', async () => {
+  it('量は、記録にある量から始める。なければ空(前回の量は入れない)', async () => {
     const { result } = await renderEditor([item(), item({ feedingId: 'f2', amountMl: 90 })]);
 
-    expect(result.current.drafts.f1).toMatchObject({ kind: 'formula', amount: 120 });
-    expect(result.current.drafts.f2).toMatchObject({ amount: 90 });
+    expect(result.current.drafts.f1).toEqual({ kind: 'formula', amount: null });
+    expect(result.current.drafts.f2).toEqual({ kind: 'formula', amount: 90 });
   });
 
-  it('量を触る前に種類を変えると、その種類の前回の量にする。触った後は変えない', async () => {
+  it('種類だけ変えて保存しても、量は入らない', async () => {
     const { result } = await renderEditor([item()]);
 
     await act(() => result.current.onChangeKind('f1', 'mixed'));
-    expect(result.current.drafts.f1).toMatchObject({ kind: 'mixed', amount: 40 });
 
-    await act(() => result.current.onStep('f1', 1));
-    await act(() => result.current.onChangeKind('f1', 'formula'));
-    expect(result.current.drafts.f1).toMatchObject({ kind: 'formula', amount: 50 });
+    expect(result.current.edits()).toEqual({ f1: { kind: 'mixed', amount_ml: null } });
   });
 
   it('±、テンキー、よく使う量で入れられる', async () => {
     const { result } = await renderEditor([item()]);
 
     await act(() => result.current.onStep('f1', -1));
-    expect(result.current.drafts.f1.amount).toBe(110);
+    expect(result.current.drafts.f1.amount).toBeNull();
+    await act(() => result.current.onStep('f1', 1));
+    expect(result.current.drafts.f1.amount).toBe(10);
     await act(() => result.current.onChangeText('f1', '125'));
     expect(result.current.drafts.f1.amount).toBe(125);
     await act(() => result.current.onChoose('f1', 100));
@@ -49,7 +48,7 @@ describe('useAmountEditor', () => {
   it('長押しの間は続けて増やし、離すと止まる', async () => {
     jest.useFakeTimers();
     try {
-      const { result } = await renderEditor([item()]);
+      const { result } = await renderEditor([item({ amountMl: 120 })]);
 
       await act(() => result.current.onStartRepeat('f1', 1));
       await act(() => jest.advanceTimersByTime(150 * 3));
@@ -65,7 +64,7 @@ describe('useAmountEditor', () => {
   });
 
   it('送る内容: 母乳は量を空にする', async () => {
-    const { result } = await renderEditor([item(), item({ feedingId: 'f2' })]);
+    const { result } = await renderEditor([item({ amountMl: 120 }), item({ feedingId: 'f2', amountMl: 80 })]);
 
     await act(() => result.current.onChangeKind('f2', 'breast'));
 
@@ -82,9 +81,9 @@ describe('useAmountEditor(開いている間に記録が増えたとき)', () =>
       initialProps: { items: [item()] },
     });
 
-    await rerender({ items: [item(), item({ feedingId: 'f2', kind: 'mixed' })] });
+    await rerender({ items: [item(), item({ feedingId: 'f2', kind: 'mixed', amountMl: 40 })] });
 
-    expect(result.current.drafts.f2).toMatchObject({ kind: 'mixed', amount: 40 });
+    expect(result.current.drafts.f2).toEqual({ kind: 'mixed', amount: 40 });
   });
 });
 
