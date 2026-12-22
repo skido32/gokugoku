@@ -14,17 +14,19 @@ export type AddFeedingChild = Pick<DashboardChild, 'id' | 'name' | 'color'>;
 // 種類と量は、記録したあとに、履歴の入力で直す(ホームの記録と同じ流れ)
 export const useAddFeeding = ({
   childOptions,
+  initialChildIds,
   now,
   onCreated,
 }: {
   childOptions: AddFeedingChild[];
+  initialChildIds: string[]; // 最初に選んでおく子ども(ふつうは空。だれに足すかを、毎回選んでもらう)
   now: Date; // サーバーの時刻に合わせた「いま」。これより後は選べない
   onCreated: (result: FeedingResult) => void;
 }) => {
   const queryClient = useQueryClient();
   // 開いている間は同じキーで送る(応答が届かず押し直しても、二重に記録しない)
   const [clientRequestId] = useState(() => Crypto.randomUUID());
-  const [childIds, setChildIds] = useState(() => childOptions.map((child) => child.id));
+  const [childIds, setChildIds] = useState(initialChildIds);
   const [fedAt, setFedAt] = useState(now);
 
   const create = useMutation({

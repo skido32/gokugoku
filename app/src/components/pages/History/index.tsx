@@ -28,7 +28,7 @@ export const History: FC = () => {
           onClose={onCloseEditor}
         />
       ) : null}
-      {add ? <AddFeeding key={add.key} childOptions={add.childOptions} now={add.now} onCreated={onCreated} onClose={onCloseAdd} /> : null}
+      {add ? <AddFeeding key={add.key} childOptions={add.childOptions} initialChildIds={add.initialChildIds} now={add.now} onCreated={onCreated} onClose={onCloseAdd} /> : null}
     </>
   );
 };
