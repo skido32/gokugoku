@@ -267,6 +267,9 @@ export const useHistory = () => {
         : {
             key: String(adding),
             childOptions: sortedChildren.map((child) => ({ id: child.id, name: child.name, color: child.color })),
+            // 最初はだれも選ばない(全員を選んでおくと、外し忘れてほかの子の記録まで増えるため)。
+            // 子どもが1人なら、その子。絞り込んでいれば、その子を選んでおく
+            initialChildIds: selectedChild !== null ? [selectedChild] : sortedChildren.length === 1 ? [sortedChildren[0].id] : [],
             now,
           },
     onCreated,
