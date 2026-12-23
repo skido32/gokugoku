@@ -5,15 +5,16 @@ describe('招待', () => {
     expect(formatCode('ABCDEFGH')).toBe('ABCD-EFGH');
   });
 
-  it('Web の場所が決まっていれば、リンクを作る', () => {
-    expect(invitationLink('ABCDEFGH', 'https://example.com/')).toBe('https://example.com/invite/ABCDEFGH');
-    expect(invitationLink('ABCDEFGH', '')).toBeNull();
+  it('招待リンクは、Web の受け口の住所で作る', () => {
+    expect(invitationLink('ABCDEFGH')).toBe('https://gokugoku.skido.dev/invite/ABCDEFGH');
   });
 
-  it('文面には、区切ったコードと(あれば)リンクを入れる', () => {
-    expect(invitationMessage('ABCDEFGH', null)).toContain('招待コード: ABCD-EFGH');
-    expect(invitationMessage('ABCDEFGH', null)).not.toContain('http');
-    expect(invitationMessage('ABCDEFGH', 'https://example.com/invite/ABCDEFGH')).toMatch(/https:\/\/example\.com\/invite\/ABCDEFGH$/);
+  it('文面には、先にリンクを入れ、開けないときのために区切ったコードを添える', () => {
+    const message = invitationMessage('ABCDEFGH');
+
+    expect(message).toContain('https://gokugoku.skido.dev/invite/ABCDEFGH');
+    expect(message).toContain('ABCD-EFGH(7日間有効)');
+    expect(message.indexOf('https://')).toBeLessThan(message.indexOf('ABCD-EFGH'));
   });
 
   it('有効期限は、端末の時刻の月日で出す', () => {
