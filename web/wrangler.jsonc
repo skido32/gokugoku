@@ -1,0 +1,13 @@
+// Cloudflare Workers の静的配信の設定(design.md 5.5)。
+// Cloudflare の Git 連携(Workers Builds)で、ビルドは `npm run build`、公開は `npx wrangler deploy`
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gokugoku-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    // 無いページは 404.html を返す
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "gokugoku.skido.dev", "custom_domain": true }]
+}
