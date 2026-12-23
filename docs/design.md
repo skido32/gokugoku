@@ -633,7 +633,9 @@ app/                         # Expo(expo-router)。Node 24
 - 住所: `https://gokugoku.skido.dev`。ページは、トップ(`/`)、サポート(`/support`)、プライバシーポリシー(`/privacy`)、利用規約(`/terms`)、招待の受け口(`/invite/<コード>`)。見た目は、デザイン案(ダウンロードページ)に合わせる。
 - 作り: Next.js の静的出力(`output: 'export'`)。サーバーで動く処理は持たない。静的出力は Cache Components に対応しないため、使わない。
 - 置き場所: Cloudflare Workers の静的配信(`web/wrangler.jsonc`)。Cloudflare の Git 連携(Workers Builds)で、main に入ったら公開する(API のトークンを GitHub に置かずに済むため)。Pages ではなく Workers にするのは、Cloudflare が新しく作るものには Workers を勧めているため。
+  - 公開する住所は `gokugoku.skido.dev` だけにする。`*.workers.dev` の住所と、版ごとのプレビューの住所は閉じる(`workers_dev: false`、`preview_urls: false`)。同じページが別の住所にも出ないようにするため。
 - 文字: 見出しは Zen Maru Gothic、本文は OS の標準の書体(アプリと同じ)。Zen Maru Gothic は `next/font` でビルドのときに取り込み、同じサイトから配る(見る人の通信を Google に送らないため)。
+- App Store のボタン: アプリがストアに出るまでは、押せない「App Store で近日公開」の表示にする(点線の枠と時計のアイコン。リンクにしない)。開いても見つからないページへ案内しないため。形と大きさは公開後のボタンと同じにし、切り替えても並びが動かないようにする。切り替えは `src/lib/site.ts` の `APP_STORE_LIVE` の1行で行い、ストアでアプリを公開する直前に true にする。
 - 画面のイメージ: トップの画面のイメージは、デザイン案の画面を画像(WebP)にして置く(HTML で組むより軽く、崩れないため)。アプリの見た目が大きく変わったら、撮り直す。
 - 招待の受け口(`/invite/<コード>`):
   - 静的出力では、コードごとのページを作れない。`/invite/*` をすべて同じページ(`/invite`)で返し(`public/_redirects`)、コードはブラウザで URL から読む。

@@ -44,6 +44,9 @@ img { display: block; max-width: 100%; height: auto; }
 .store-text { display: flex; flex-direction: column; line-height: 1.25; text-align: left; }
 .store-small { font-size: 12px; }
 .store-label { font-weight: 700; font-size: 17px; }
+/* ストアに出るまでの、押せない表示。点線の枠で、押せるボタン(塗り)と見分ける */
+.store-soon { box-sizing: border-box; background: #ffffff; border: 2px dashed #d9c3b5; color: var(--muted); cursor: default; }
+.store-soon:hover { background: #ffffff; color: var(--muted); }
 
 /* スマホの枠 */
 .phone { border-radius: 40px; background: var(--text); padding: 8px; box-shadow: 0 18px 44px rgba(74, 58, 53, 0.16); flex: 0 0 auto; max-width: 100%; }

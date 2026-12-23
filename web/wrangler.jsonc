@@ -9,5 +9,8 @@
     // 無いページは 404.html を返す
     "not_found_handling": "404-page"
   },
-  "routes": [{ "pattern": "gokugoku.skido.dev", "custom_domain": true }]
+  "routes": [{ "pattern": "gokugoku.skido.dev", "custom_domain": true }],
+  // 公開する住所は上の1つだけにする。*.workers.dev と版ごとのプレビューの住所は閉じる
+  "workers_dev": false,
+  "preview_urls": false
 }
