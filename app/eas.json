@@ -5,10 +5,7 @@
   },
   "build": {
     "production": {
-      "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://gokugoku-api.skido.dev"
-      }
+      "autoIncrement": true
     }
   },
   "submit": {
