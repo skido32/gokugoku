@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 
 import { ContactLines } from '@/components/ContactLines';
+import { pageMetadata } from '@/lib/metadata';
 import { ESTABLISHED_ON } from '@/lib/site';
 
-export const metadata: Metadata = { title: '利用規約' };
+export const metadata: Metadata = pageMetadata({ path: '/terms/', title: '利用規約', description: 'ゴクゴクを使うときの決まりごとです。' });
 
 export default function Terms() {
   return (
