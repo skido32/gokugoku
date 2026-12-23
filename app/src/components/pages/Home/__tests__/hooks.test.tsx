@@ -35,7 +35,8 @@ const ready = (value: ReturnType<typeof useHome>) => value as Ready;
 
 describe('useHome', () => {
   it('家族名と、子どもごとの前回からの経過時間を出す。記録がなければ「記録なし」', async () => {
-    const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000).toISOString();
+    // 2時間10分30秒前。テストの実行にかかる数ミリ秒で、分の境目をまたがないように
+    const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000 - 30_000).toISOString();
     const board = dashboard({
       server_time: new Date().toISOString(),
       recent_feedings: [feeding({ id: 'f0', child_id: AO.id, fed_at: lastFed, amount_ml: 120 })],
