@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["TEAMID0000.com.skido32.gokugoku"],
+        "appIDs": ["2SD87GFMVQ.com.skido32.gokugoku"],
         "components": [{ "/": "/invite/*", "comment": "招待リンク" }]
       }
     ]
