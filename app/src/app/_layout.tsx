@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { LoadError } from '@/components/LoadError';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
+import { useInviteLink } from '@/hooks/use-invite-link';
 import { useNightScheme } from '@/hooks/use-night-scheme';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
@@ -30,11 +31,13 @@ function RootNavigator() {
   const { settings, loaded: settingsLoaded } = useDeviceSettings();
   useNightScheme(settings.nightScheme);
   const { scheme, colors } = useTheme();
-  const { status, retry } = useSession();
+  const { status, me, retry } = useSession();
   // 読み込みに失敗しても、標準の書体で表示を続ける
   const [fontsLoaded, fontError] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
   // 端末の設定も待つ(夜の配色にする前の画面が、一瞬出ないように)
   const ready = (fontsLoaded || fontError) && status !== 'loading' && settingsLoaded;
+  // 招待リンクで預かったコードは、画面を出してから使う
+  useInviteLink(ready ? status : 'loading', me);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

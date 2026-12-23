@@ -12,7 +12,8 @@ function renderWelcome(overrides: Partial<Parameters<typeof WelcomePresenter>[0]
     onSubmit: jest.fn(),
     onOpenTerms: jest.fn(),
     onOpenPrivacy: jest.fn(),
-    onTransfer: jest.fn(),
+    invited: false,
+    onTransfer: jest.fn() as (() => void) | null,
     ...overrides,
   };
   return { props, view: render(<WelcomePresenter {...props} />) };
@@ -55,5 +56,13 @@ describe('WelcomePresenter', () => {
 
     expect(screen.getByText('20文字までにしてください')).toBeOnTheScreen();
     expect(screen.queryByText(/記録した人として/)).toBeNull();
+  });
+
+  it('招待リンクから来たときは、招待を受け取ったことを出し、引き継ぎのリンクは出さない', async () => {
+    const { view } = renderWelcome({ invited: true, onTransfer: null });
+    await view;
+
+    expect(screen.getByText('招待を受け取りました')).toBeOnTheScreen();
+    expect(screen.queryByText(/機種変更で引き継ぐ/)).toBeNull();
   });
 });
