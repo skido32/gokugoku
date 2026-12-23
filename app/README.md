@@ -12,7 +12,7 @@ npm test
 
 ## 配布(TestFlight)
 
-本番の API の場所(`EXPO_PUBLIC_API_URL`)は `eas.json` の `production` に書いてある。渡し忘れたビルドは、起動してすぐ止まる(`src/lib/api/config.ts`)。
+本番の API の場所(`https://gokugoku-api.skido.dev`)は、コードに直接書いてある(`src/lib/api/config.ts`)。OTA の更新でも同じ住所を使うため、環境変数にはしない。
 
 初回だけ(Apple Developer Program への登録が要る):
 

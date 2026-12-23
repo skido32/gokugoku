@@ -7,6 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "gokugoku",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/68cb4472-e8df-40b5-ade9-3cda5f01708f"
+    },
     "ios": {
       "bundleIdentifier": "com.skido32.gokugoku",
       "associatedDomains": ["applinks:gokugoku.skido.dev"],
