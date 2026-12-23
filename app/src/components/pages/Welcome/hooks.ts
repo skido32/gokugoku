@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { usePendingInvite } from '@/hooks/use-invite-link';
 import { getToken, sessionKeys, signIn, useSession } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
+import { pendingInvite } from '@/lib/invite-link';
 import { normalizeName, validateName, type NameError } from '@/lib/name';
 import { openSitePage } from '@/lib/site';
 
@@ -20,6 +22,8 @@ export const useWelcome = () => {
   const { me } = useSession();
   const [name, setName] = useState(me?.user.name ?? '');
   const validation = validateName(name);
+  // 招待リンクから来た(design.md 5.3)
+  const invited = usePendingInvite() !== null;
 
   const submit = useMutation({
     mutationFn: async (value: string) => {
@@ -33,13 +37,15 @@ export const useWelcome = () => {
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(sessionKeys.me, updated);
-      router.push('/start');
+      // 招待リンクから来たときは、「はじめかた」を飛ばす(参加の確認へは useInviteLink が進める)
+      if (pendingInvite.get() === null) router.push('/start');
     },
   });
 
   return {
     name,
     setName,
+    invited,
     // 長すぎるときは、入力中から知らせる。空のときは、ボタンを押せなくするだけにする
     error: validation === 'too_long' ? NAME_ERRORS.too_long : submit.error ? errorMessage(submit.error) : null,
     canSubmit: validation === null,
@@ -51,7 +57,8 @@ export const useWelcome = () => {
     onOpenTerms: () => openSitePage('terms'),
     onOpenPrivacy: () => openSitePage('privacy'),
     // 引き継ぐと前の端末の呼び名が戻るため、呼び名を入れずに進める(使わない利用者を作らない)
-    onTransfer: () => router.push('/transfer'),
+    // 招待リンクから来た人には出さない(招待とは別の用事のため)
+    onTransfer: invited ? null : () => router.push('/transfer'),
   };
 };
 

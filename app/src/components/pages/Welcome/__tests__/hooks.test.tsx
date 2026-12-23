@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import { useWelcome } from '@/components/pages/Welcome/hooks';
 import { sessionKeys } from '@/hooks/use-session';
+import { pendingInvite } from '@/lib/invite-link';
 import { createWrapper, fetchMock, requestOf, requestWith, respond, secureStore, TOKEN_KEY } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -71,9 +72,38 @@ describe('useWelcome', () => {
     const { wrapper } = createWrapper();
     const { result } = await renderHook(() => useWelcome(), { wrapper });
 
-    await act(() => result.current.onTransfer());
+    await act(() => result.current.onTransfer?.());
 
     expect(router.push).toHaveBeenCalledWith('/transfer');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe('招待リンクから来たとき', () => {
+    beforeEach(() => pendingInvite.set('ABCDEFGH'));
+    afterEach(() => {
+      pendingInvite.take();
+    });
+
+    it('招待を受け取ったことを出し、機種変更の引き継ぎは出さない', async () => {
+      const { wrapper } = createWrapper();
+      const { result } = await renderHook(() => useWelcome(), { wrapper });
+
+      expect(result.current.invited).toBe(true);
+      expect(result.current.onTransfer).toBeNull();
+    });
+
+    it('呼び名を入れても「はじめかた」へは進まない(参加の確認へは、リンクの受け取りが進める)', async () => {
+      respond(201, { token: 'new-token', user });
+      respond(200, { user: { ...user, name: 'ママ' }, family: null });
+      const { wrapper, queryClient } = createWrapper();
+      const { result } = await renderHook(() => useWelcome(), { wrapper });
+
+      await act(() => result.current.setName('ママ'));
+      await act(() => result.current.onSubmit());
+
+      await waitFor(() => expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ user: { name: 'ママ' } }));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(pendingInvite.get()).toBe('ABCDEFGH'); // 使うのは、リンクの受け取り
+    });
   });
 });

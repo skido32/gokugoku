@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
 import { FormScreen } from '@/components/FormScreen';
@@ -19,10 +19,11 @@ type Props = {
   onSubmit: () => void;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
-  onTransfer: () => void;
+  invited: boolean;
+  onTransfer: (() => void) | null;
 };
 
-export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy, onTransfer }) => {
+export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubmit, submitting, onSubmit, onOpenTerms, onOpenPrivacy, invited, onTransfer }) => {
   const { colors } = useTheme();
 
   return (
@@ -47,7 +48,7 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubm
             に同意して進みます
           </Text>
           <Button label="次へ" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />
-          <TransferLink onPress={onTransfer} />
+          {onTransfer && <TransferLink onPress={onTransfer} />}
         </View>
       }>
       <View style={styles.hero}>
@@ -61,6 +62,19 @@ export const WelcomePresenter: FC<Props> = ({ name, onChangeName, error, canSubm
         <Text style={[styles.lead, { color: colors.text }]}>ゴクゴクは、ふたごの授乳を{'\n'}夫婦で記録するアプリです。</Text>
         <Text style={[styles.note, { color: colors.textMuted }]}>登録やログインはいりません</Text>
       </View>
+
+      {invited && (
+        <View accessibilityRole="summary" style={[styles.invited, { backgroundColor: colors.surface, borderColor: '#F4B8C6' }]}>
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <Rect x={3} y={5.5} width={18} height={13} rx={2.5} />
+            <Path d="M4 7l8 6 8-6" />
+          </Svg>
+          <View style={styles.invitedText}>
+            <Text style={[styles.invitedTitle, { color: colors.text }]}>招待を受け取りました</Text>
+            <Text style={[styles.invitedNote, { color: colors.textMuted }]}>呼び名を入れると、参加の確認に進みます</Text>
+          </View>
+        </View>
+      )}
 
       <View style={styles.field}>
         <Text nativeID="name-label" style={[styles.label, { color: colors.text }]}>
@@ -93,6 +107,10 @@ const styles = StyleSheet.create({
   lead: { fontSize: 15, lineHeight: 26, textAlign: 'center' },
   note: { fontSize: 13 },
   field: { gap: 8, marginTop: 28, paddingBottom: 16 },
+  invited: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1 },
+  invitedText: { flex: 1, gap: 2 },
+  invitedTitle: { fontSize: 14, fontWeight: '700' },
+  invitedNote: { fontSize: 12 },
   label: { fontSize: 14, fontWeight: '700' },
   input: { minHeight: sizes.button, borderRadius: sizes.radius.input, borderWidth: 2, paddingHorizontal: 16, fontSize: 18 },
   help: { fontSize: 12 },

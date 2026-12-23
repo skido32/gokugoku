@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { enterFamily, recoverJoinedFamily, requireToken } from '@/hooks/use-session';
 import { api, isApiError } from '@/lib/api';
@@ -17,7 +17,8 @@ function joinErrorMessage(error: unknown): string {
 }
 
 // 初回③ 招待コードで参加(ui-brief.md 5.2, 5.5)。
-// コードを入れると、参加する前に家族名と招待した人を見せる。参加するとホームに切り替わる
+// コードを入れると、参加する前に家族名と招待した人を見せる。参加するとホームに切り替わる。
+// 招待リンクから開いたときは、コードが入った状態で始める
 export const useJoin = (initialCode = '') => {
   const queryClient = useQueryClient();
   const [code, setCode] = useState(() => normalizeCode(initialCode, INVITATION_CODE_LENGTH));
@@ -32,6 +33,13 @@ export const useJoin = (initialCode = '') => {
     },
     onSuccess: (family) => enterFamily(queryClient, family),
   });
+
+  // 招待リンクから来たときは、コードを自動で確かめる(design.md 5.3)。使えなければ、コードを入れたまま理由を出す
+  const [linkedCode] = useState(() => (code.length === INVITATION_CODE_LENGTH ? code : null));
+  const { mutate: runPreview } = preview;
+  useEffect(() => {
+    if (linkedCode !== null) runPreview(linkedCode);
+  }, [linkedCode, runPreview]);
 
   const confirming = preview.data !== undefined;
 
