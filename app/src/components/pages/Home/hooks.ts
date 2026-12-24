@@ -171,11 +171,16 @@ export const useHome = () => {
         .sort((a, b) => (childById.get(a.child_id)?.position ?? 0) - (childById.get(b.child_id)?.position ?? 0))
     : [];
 
+  const sharing = family.data ? sharingLabel(family.data.members) : null;
+
   return {
     status: 'ready' as const,
     familyName: me.family?.name ?? '',
-    sharing: family.data ? sharingLabel(family.data.members) : null,
+    sharing,
     offline: offline ? { pending: unsentIds !== '' } : null,
+    // 止めた後のパートナーの記録は出ないので、そのことを知らせる。家族が1人なら取り込むものがなく、
+    // 通信できない間は、そちらの知らせを出す(design.md 4.4)
+    idle: visible && idle && sharing && !offline ? { since: clockLabel(new Date(dataUpdatedAt).toISOString(), now) } : null,
     onShowAll: () => router.navigate('/history'), // 「すべて見る」で履歴のタブへ
     layout: (children.length === 1 ? 'one' : children.length === 2 ? 'two' : 'many') as Layout,
     childViews: children.map<ChildView>((child) => {

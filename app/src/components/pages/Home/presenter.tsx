@@ -14,6 +14,7 @@ import { appear, disappear } from '@/lib/motion';
 import { ChildCard } from './ChildCard';
 import { FeedButtons } from './FeedButtons';
 import type { ChildView, Layout, RecordedBarView, RowView } from './hooks';
+import { IdleNotice } from './IdleNotice';
 import { OfflineNotice } from './OfflineNotice';
 import { RecentList } from './RecentList';
 import { RecordedBar } from './RecordedBar';
@@ -23,6 +24,7 @@ type Props = {
   familyName: string;
   sharing: string | null; // 「パパ・ママで共有中」。家族が1人なら null
   offline: { pending: boolean } | null; // 通信できない間。pending: 未送信の記録がある
+  idle: { since: string } | null; // 操作がなく、取り込みを止めている間。since: 最後に取り込めた時刻
   layout: Layout;
   childViews: ChildView[];
   allButton: { label: string; cooling: boolean } | null;
@@ -49,6 +51,7 @@ export const HomePresenter: FC<Props> = ({
   familyName,
   sharing,
   offline,
+  idle,
   layout,
   childViews,
   allButton,
@@ -82,6 +85,7 @@ export const HomePresenter: FC<Props> = ({
         <View style={styles.root} onTouchStart={onTouch}>
           <ScrollView contentContainerStyle={styles.scroll}>
             {offline && <OfflineNotice pending={offline.pending} />}
+            {idle && <IdleNotice since={idle.since} />}
             {layout !== 'many' && (
               <View style={styles.cards}>
                 {childViews.map((child) => (

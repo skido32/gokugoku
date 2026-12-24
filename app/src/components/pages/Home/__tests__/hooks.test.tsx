@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { AppState } from 'react-native';
 
-import { sharingLabel, useHome } from '@/components/pages/Home/hooks';
+import { IDLE_TIMEOUT_MS, sharingLabel, useHome } from '@/components/pages/Home/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { sessionKeys } from '@/hooks/use-session';
 import { DEFAULT_DEVICE_SETTINGS, saveDeviceSettings } from '@/lib/device-settings';
@@ -30,6 +31,8 @@ async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[
   return { ...hook, queryClient };
 }
 
+const dashboardRequests = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/v1/dashboard')).length;
+
 type Ready = Extract<ReturnType<typeof useHome>, { status: 'ready' }>;
 const ready = (value: ReturnType<typeof useHome>) => value as Ready;
 
@@ -54,6 +57,50 @@ describe('useHome', () => {
     const { result } = await renderHome();
 
     await waitFor(() => expect(ready(result.current).sharing).toBe('ママ・パパで共有中'));
+  });
+
+  describe('操作がなく、取り込みを止めている間', () => {
+    // テストの環境の AppState では、アプリが前面にあることになっていない。ポーリングは前面にある間だけ動く
+    const appState = AppState as { currentState: unknown };
+    const original = appState.currentState;
+    beforeEach(() => {
+      appState.currentState = 'active';
+    });
+    afterEach(() => {
+      appState.currentState = original;
+      jest.useRealTimers();
+    });
+
+    // 開いた時点のタイマーは本物の時計で動いているので、偽の時計に替えてから触り、数え直させる
+    async function leaveIdle(home: Awaited<ReturnType<typeof renderHome>>) {
+      jest.useFakeTimers();
+      await act(() => ready(home.result.current).onTouch());
+      await act(() => jest.advanceTimersByTime(IDLE_TIMEOUT_MS));
+    }
+
+    it('止めたことと、最後に取り込めた時刻を出す。触ると消して、すぐ取り直す', async () => {
+      const home = await renderHome();
+      await waitFor(() => expect(ready(home.result.current).sharing).not.toBeNull());
+      expect(ready(home.result.current).idle).toBeNull();
+
+      await leaveIdle(home);
+      const updatedAt = new Date(home.queryClient.getQueryState(dashboardKeys.all)!.dataUpdatedAt);
+      const since = `${updatedAt.getHours()}:${String(updatedAt.getMinutes()).padStart(2, '0')}`;
+      expect(ready(home.result.current).idle).toEqual({ since });
+
+      const fetched = dashboardRequests();
+      await act(() => ready(home.result.current).onTouch());
+      expect(ready(home.result.current).idle).toBeNull();
+      await waitFor(() => expect(dashboardRequests()).toBeGreaterThan(fetched));
+    });
+
+    it('家族が1人なら、取り込むものがないので出さない', async () => {
+      const home = await renderHome(dashboard(), { 'GET /v1/family': [[200, { ...FAMILY, members: [member('u1', 'ママ')] }]] });
+      await waitFor(() => expect(home.queryClient.getQueryState(['family', 'detail'])?.status).toBe('success'));
+
+      await leaveIdle(home);
+      expect(ready(home.result.current).idle).toBeNull();
+    });
   });
 
   it('家族のメンバーが取れなくても、ホームは出す', async () => {
