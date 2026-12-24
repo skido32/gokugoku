@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   title: { default: 'ゴクゴク - 双子の授乳記録', template: '%s | ゴクゴク' },
   description: '双子の授乳を、ボタンひとつで記録。パートナーのスマホでも、開けば同じ記録を見られます。無料・広告なし・会員登録なし。',
   openGraph: { siteName: 'ゴクゴク', locale: 'ja_JP', type: 'website' },
+  // 共有したときの画像(opengraph-image.png)を、X でも大きく出す
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = { themeColor: '#FBF5EF' };

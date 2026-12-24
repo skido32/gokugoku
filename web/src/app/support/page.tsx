@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
 
+import { pageMetadata } from '@/lib/metadata';
 import { CONTACT_EMAIL } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'サポート' };
+export const metadata: Metadata = pageMetadata({
+  path: '/support/',
+  title: 'サポート',
+  description: 'ゴクゴクのよくある質問と問い合わせ先。夫婦で使う方法、機種変更のときの引き継ぎ、アカウントの削除などをまとめています。',
+});
 
 const FAQ = [
   {

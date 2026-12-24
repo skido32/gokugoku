@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
 
 import { ContactLines } from '@/components/ContactLines';
+import { pageMetadata } from '@/lib/metadata';
 import { ESTABLISHED_ON } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'プライバシーポリシー' };
+export const metadata: Metadata = pageMetadata({
+  path: '/privacy/',
+  title: 'プライバシーポリシー',
+  description: 'ゴクゴクが扱う情報と、その使い方や保存する期間。会員登録はなく、メールアドレスも集めません。',
+});
 
 const COLLECTED = [
   ['あなたの呼び名', '記録した人として、家族に表示します(例: ママ、パパ)'],

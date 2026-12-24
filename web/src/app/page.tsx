@@ -1,6 +1,12 @@
+import type { Metadata } from 'next';
+
 import { Drops } from '@/components/Drops';
 import { Phone } from '@/components/Phone';
 import { StoreButton } from '@/components/StoreButton';
+import { pageMetadata } from '@/lib/metadata';
+
+// タイトルと説明文は、レイアウトのもの(サイト全体の既定)を使う
+export const metadata: Metadata = pageMetadata({ path: '/' });
 
 const SHOTS_SHARE = [
   { src: '/images/pressed.webp', alt: 'あおに授乳を記録した直後のホーム画面', title: '押した瞬間に記録', text: '振動でお知らせ。押し間違えはその場で取り消せます' },
