@@ -1,4 +1,4 @@
-import { formatCode, formatExpiry, invitationLink, invitationMessage } from '@/lib/invitation';
+import { formatCode, formatExpiry, invitationLink, invitationShare } from '@/lib/invitation';
 
 describe('招待', () => {
   it('コードを4文字ずつ区切って見せる', () => {
@@ -9,12 +9,21 @@ describe('招待', () => {
     expect(invitationLink('ABCDEFGH')).toBe('https://gokugoku.skido.dev/invite/ABCDEFGH');
   });
 
-  it('文面には、先にリンクを入れ、開けないときのために区切ったコードを添える', () => {
-    const message = invitationMessage('ABCDEFGH');
+  it('iOS では、リンクを url で渡し、文面には区切ったコードを入れる', () => {
+    const { message, url } = invitationShare('ABCDEFGH', 'ios');
 
-    expect(message).toContain('https://gokugoku.skido.dev/invite/ABCDEFGH');
+    expect(url).toBe('https://gokugoku.skido.dev/invite/ABCDEFGH');
     expect(message).toContain('ABCD-EFGH(7日間有効)');
-    expect(message.indexOf('https://')).toBeLessThan(message.indexOf('ABCD-EFGH'));
+    // url と二重にならないよう、文面にはリンクを入れない
+    expect(message).not.toContain('https://');
+  });
+
+  it('Android では、リンクを文面の最後に入れる', () => {
+    const { message, url } = invitationShare('ABCDEFGH', 'android');
+
+    expect(url).toBeUndefined();
+    expect(message).toContain('ABCD-EFGH(7日間有効)');
+    expect(message.endsWith('\nhttps://gokugoku.skido.dev/invite/ABCDEFGH')).toBe(true);
   });
 
   it('有効期限は、端末の時刻の月日で出す', () => {
