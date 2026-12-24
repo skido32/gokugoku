@@ -8,12 +8,12 @@ import { createWrapper, fetchMock, serve } from '@/test/helpers';
 const NOW = new Date('2026-12-01T03:00:00.000Z');
 const options = [AO, MOMO].map(({ id, name, color }) => ({ id, name, color }));
 
-async function renderAddFeeding(reply: Parameters<typeof serve>[0][string]) {
+async function renderAddFeeding(reply: Parameters<typeof serve>[0][string], initialChildIds = [AO.id, MOMO.id]) {
   serve({ 'POST /v1/feedings': reply });
   const { queryClient, wrapper } = createWrapper();
   queryClient.setQueryData(sessionKeys.token, 'token');
   const onCreated = jest.fn();
-  const hook = await renderHook(() => useAddFeeding({ childOptions: options, now: NOW, onCreated }), { wrapper });
+  const hook = await renderHook(() => useAddFeeding({ childOptions: options, initialChildIds, now: NOW, onCreated }), { wrapper });
   return { ...hook, onCreated };
 }
 
@@ -22,13 +22,20 @@ const posts = () => fetchMock.mock.calls.filter(([, init]) => init.method === 'P
 describe('useAddFeeding', () => {
   const created = feedingResult('op9', [feeding({ id: 'f9', child_id: MOMO.id, fed_at: '2026-12-01T01:30:00.000Z' })]);
 
-  it('全員を選び、今の時刻から始める。選べるのは90日前から今まで', async () => {
+  it('全員を選び、今の時刻から始める。選べるのは1年前から今まで', async () => {
     const { result } = await renderAddFeeding([[201, created]]);
 
     expect(result.current.choices.map((choice) => choice.selected)).toEqual([true, true]);
     expect(result.current.fedAt).toEqual(NOW);
     expect(result.current.maximumDate).toEqual(NOW);
-    expect(NOW.getTime() - result.current.minimumDate.getTime()).toBeLessThan(90 * 24 * 60 * 60_000);
+    expect(NOW.getTime() - result.current.minimumDate.getTime()).toBeLessThan(365 * 24 * 60 * 60_000);
+  });
+
+  it('だれも渡されなければ、だれも選ばずに始め、選ぶまで記録できない', async () => {
+    const { result } = await renderAddFeeding([[201, created]], []);
+
+    expect(result.current.choices.map((choice) => choice.selected)).toEqual([false, false]);
+    expect(result.current.canSubmit).toBe(false);
   });
 
   it('選んだ子と時刻で記録する。種類は送らない(いつもの種類)', async () => {
@@ -44,10 +51,9 @@ describe('useAddFeeding', () => {
   });
 
   it('誰も選ばなければ、記録できない', async () => {
-    const { result } = await renderAddFeeding([[201, created]]);
+    const { result } = await renderAddFeeding([[201, created]], [AO.id]);
 
     await act(() => result.current.onToggleChild(AO.id));
-    await act(() => result.current.onToggleChild(MOMO.id));
     await act(() => result.current.onSubmit());
 
     expect(result.current.canSubmit).toBe(false);

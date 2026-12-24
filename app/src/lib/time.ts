@@ -21,6 +21,13 @@ export function elapsedLabel(fedAt: string, now: number): string {
   return `${Math.floor(diff / DAY)}日前`;
 }
 
+// 家族のメンバーが最後に使った日(F-FAM-6)。サーバーは1日単位でしか記録しないため、
+// 2日未満は今日か昨日か分からず、まとめて「最近」とする
+export function lastUsedLabel(lastUsedAt: string, now: number): string {
+  const days = Math.floor(Math.max(0, now - Date.parse(lastUsedAt)) / DAY);
+  return days < 2 ? '最近使っています' : `${days}日前に使いました`;
+}
+
 // 経過時間を、数字(大きく出す)と単位に分ける。「前回から」の見出しの下に出すため、末尾の「前」は落とす。
 // 「2時間10分前」→ 2 / 時間 / 10 / 分。「たった今」は、そのまま1つ
 export function elapsedParts(label: string): { text: string; number: boolean }[] {

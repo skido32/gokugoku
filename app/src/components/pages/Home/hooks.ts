@@ -71,8 +71,9 @@ export const useHome = () => {
   const { me } = useSession();
   const appActive = useAppActive();
   const focused = useIsFocused();
-  const { idle, touch } = useIdle(IDLE_TIMEOUT_MS);
-  const polling = appActive && focused && !idle;
+  const visible = appActive && focused;
+  const { idle, touch } = useIdle(IDLE_TIMEOUT_MS, visible);
+  const polling = visible && !idle;
   const query = useDashboard(polling);
   const offset = query.data?.offset ?? 0;
   const { overlay, error, clearError, observe, feed, resend, undo, edit } = useFeed({ offset });

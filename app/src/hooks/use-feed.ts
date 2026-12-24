@@ -39,9 +39,10 @@ export function useFeed({ offset }: { offset: number }) {
         if (isRetryable(failure)) {
           updateFeed(feed.clientRequestId, { status: 'unsent' }); // 手で再送できるように残す
         } else {
-          // 子どもが削除された など。送り直しても通らないので、仮の記録を消す
+          // 子どもが削除された など。送り直しても通らないので、仮の記録を消し、最新の内容を取り直す。
+          // スマホのアプリに「画面の更新」という操作はないため、次にすること(もう一度押す)を伝える。帯はボタンに重なるので、短くする
           setOverlay((current) => ({ ...current, feeds: current.feeds.filter((item) => item !== feed && item.clientRequestId !== feed.clientRequestId) }));
-          setError('記録できませんでした。画面を更新して、もう一度お試しください。');
+          setError('記録できませんでした。子どもの設定が変わった可能性があります。もう一度押してください。');
           refresh();
         }
         return null;

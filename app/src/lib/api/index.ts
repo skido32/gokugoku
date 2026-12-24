@@ -27,7 +27,6 @@ export const api = {
   updateMe: (token: string, name: string) => request<Me>('/v1/me', { method: 'PATCH', token, body: { user: { name } } }),
   deleteAccount: (token: string) => request<void>('/v1/me', { method: 'DELETE', token }),
   issueTransferCode: (token: string) => request<TransferCode>('/v1/transfer_codes', { method: 'POST', token }),
-  signOutOthers: (token: string) => request<void>('/v1/sessions/others', { method: 'DELETE', token }),
   createFamily: (token: string, family: NewFamily) =>
     request<Family>('/v1/families', { method: 'POST', token, body: { family } }),
   issueInvitation: (token: string) => request<Invitation>('/v1/family/invitations', { method: 'POST', token }),
@@ -37,6 +36,7 @@ export const api = {
   acceptInvitation: (token: string, code: string) =>
     request<Family>('/v1/invitations/accept', { method: 'POST', token, body: { code } }),
   getFamily: (token: string) => request<Family>('/v1/family', { token }),
+  updateFamily: (token: string, name: string) => request<Family>('/v1/family', { method: 'PATCH', token, body: { family: { name } } }),
   // 自分の所属を消すと退出、他の人の所属を消すと外す(オーナーだけ。F-FAM-6)
   removeMembership: (token: string, membershipId: string) =>
     request<void>(`/v1/family/memberships/${membershipId}`, { method: 'DELETE', token }),
@@ -57,6 +57,7 @@ export const api = {
     request<FeedingResult>('/v1/feedings', { method: 'POST', token, body: feeding }),
   updateFeeding: (token: string, id: string, feeding: { kind?: FeedingKind; amount_ml?: number | null; fed_at?: string }) =>
     request<Feeding>(`/v1/feedings/${id}`, { method: 'PATCH', token, body: { feeding } }),
+  deleteFeeding: (token: string, id: string) => request<void>(`/v1/feedings/${id}`, { method: 'DELETE', token }),
   undoOperation: (token: string, operationId: string) =>
     request<void>(`/v1/feedings/operations/${operationId}`, { method: 'DELETE', token }),
 };

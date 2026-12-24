@@ -95,6 +95,17 @@ describe('useHistory', () => {
     expect(result.current.filters).toBeNull();
   });
 
+  it('後追いの記録は、最初はだれも選ばない。子どもが1人か、絞り込んでいれば、その子を選んでおく', async () => {
+    const twins = await renderHistory();
+    await act(() => twins.result.current.onSelectChild(MOMO.id));
+    await act(() => twins.result.current.onAdd());
+    expect(twins.result.current.add?.initialChildIds).toEqual([MOMO.id]);
+
+    const single = await renderHistory({ 'GET /v1/dashboard': [[200, dashboard({ server_time: new Date().toISOString(), children: [AO] })]] });
+    await act(() => single.result.current.onAdd());
+    expect(single.result.current.add?.initialChildIds).toEqual([AO.id]);
+  });
+
   describe('日ごとの回数', () => {
     // 日本時間の正午(日の区切りから遠い時刻にする)
     const noon = (day: number, hour = 12) => new Date(Date.UTC(2026, 10, day, hour - 9)).toISOString();
@@ -230,10 +241,38 @@ describe('useHistory', () => {
     );
   });
 
+  it('「全員」の記録のうち、確認してから1人分だけ消す。残りの子は、開いたまま直せる', async () => {
+    const alert = answerConfirm('confirm');
+    const { result } = await renderHistory();
+    holdResponses('DELETE');
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onDeleteItem('f2'));
+
+    expect(alert).toHaveBeenCalledWith('ももの記録を削除しますか？', 'あおの記録は残ります。', expect.anything(), expect.anything());
+    await waitFor(() => expect(result.current.editor?.items.map((item) => item.childName)).toEqual(['あお']));
+    expect(result.current.editor?.title).toBe('あおの記録を直す');
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/feedings\/f2$/), expect.objectContaining({ method: 'DELETE' })),
+    );
+  });
+
+  it('1人分を消すのをやめたら、何も消さない', async () => {
+    answerConfirm('cancel');
+    const { result } = await renderHistory();
+    await act(() => result.current.onOpen('op1'));
+
+    await act(() => result.current.onDeleteItem('f2'));
+
+    expect(result.current.editor?.items).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }));
+  });
+
   it('後追いの記録が届いたら、一覧に足し、続けて直せるよう入力を開く', async () => {
     const { result } = await renderHistory();
     await act(() => result.current.onAdd());
     expect(result.current.add?.childOptions.map((option) => option.name)).toEqual(['あお', 'もも']);
+    expect(result.current.add?.initialChildIds).toEqual([]);
     holdResponses('GET');
 
     const late = feeding({ id: 'f9', child_id: MOMO.id, fed_at: at(10), operation_id: 'op9' });

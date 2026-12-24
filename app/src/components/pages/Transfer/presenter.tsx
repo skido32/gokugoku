@@ -32,14 +32,14 @@ export const TransferPresenter: FC<Props> = ({ code, length, onChangeCode, error
           引き継ぎコードを入れてください
         </Text>
         <Text style={[styles.lead, { color: colors.textMuted }]}>
-          前の端末の「設定 → 機種変更の引き継ぎ」で{'\n'}表示された、12文字のコードです(24時間有効)。
+          前のスマホの「設定 → 機種変更の引き継ぎ」で{'\n'}表示された、12文字のコードです(24時間有効)。
         </Text>
       </View>
       <View style={styles.code}>
         <CodeInput value={code} length={length} onChangeText={onChangeCode} accessibilityLabel="引き継ぎコード" autoFocus />
       </View>
       <Text style={[styles.help, { color: error ? colors.accent : colors.textMuted }]} accessibilityLiveRegion="polite">
-        {error ?? '引き継ぐと、前の端末では使えなくなります'}
+        {error ?? '引き継ぐと、前のスマホでは使えなくなります'}
       </Text>
     </FormScreen>
   );

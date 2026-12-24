@@ -1,11 +1,12 @@
 import type { FC } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { BackButton } from '@/components/BackButton';
 import { ChoiceCard } from '@/components/ChoiceCard';
 import { FormScreen } from '@/components/FormScreen';
-import { fonts, sizes } from '@/constants/theme';
+import { TransferLink } from '@/components/TransferLink';
+import { fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -27,13 +28,7 @@ export const StartPresenter: FC<Props> = ({ name, onBack, onCreateFamily, onJoin
         </Svg>
       }
       footer={
-        <Pressable accessibilityRole="button" onPress={onTransfer} style={styles.transfer}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-            <Rect x={7} y={2.5} width={10} height={19} rx={2.5} stroke={colors.accent} strokeWidth={1.8} />
-            <Path d="M11 18.5h2" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" />
-          </Svg>
-          <Text style={[styles.transferLabel, { color: colors.accent }]}>機種変更で引き継ぐ方はこちら</Text>
-        </Pressable>
+        <TransferLink onPress={onTransfer} />
       }>
       <View style={styles.header}>
         <BackButton onPress={onBack} />
@@ -79,6 +74,4 @@ const styles = StyleSheet.create({
   header: { height: 64, justifyContent: 'center' },
   title: { fontFamily: fonts.roundedBold, fontSize: 24, lineHeight: 34, paddingTop: 12, paddingHorizontal: 4 },
   choices: { gap: 14, marginTop: 56 },
-  transfer: { alignSelf: 'center', minHeight: sizes.minTouch, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  transferLabel: { fontSize: 14, fontWeight: '500' },
 });

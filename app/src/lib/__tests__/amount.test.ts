@@ -1,4 +1,4 @@
-import { clampAmount, frequentChoices, initialAmount, parseAmount, stepAmount } from '@/lib/amount';
+import { clampAmount, frequentChoices, lastAmount, parseAmount, stepAmount } from '@/lib/amount';
 
 describe('量の入力', () => {
   it('±は 10ml ずつ、0〜500 の範囲で止める。空のときの＋は 10ml', () => {
@@ -25,10 +25,10 @@ describe('量の入力', () => {
     expect(frequentChoices({ last_ml: 160, frequent_ml: [100, 120, 140, 150, 160] })).toEqual([100, 120, 140, 150, 160]);
   });
 
-  it('最初の値は、同じ種類の前回の量。母乳は量を持たない', () => {
+  it('前回の量は、同じ種類の前回の量。母乳は量を持たない', () => {
     const suggestions = { formula: { last_ml: 120, frequent_ml: [120] }, mixed: { last_ml: null, frequent_ml: [] } };
-    expect(initialAmount('formula', suggestions)).toBe(120);
-    expect(initialAmount('mixed', suggestions)).toBeNull();
-    expect(initialAmount('breast', suggestions)).toBeNull();
+    expect(lastAmount('formula', suggestions)).toBe(120);
+    expect(lastAmount('mixed', suggestions)).toBeNull();
+    expect(lastAmount('breast', suggestions)).toBeNull();
   });
 });

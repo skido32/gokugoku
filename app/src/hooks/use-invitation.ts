@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import { requireToken } from '@/hooks/use-session';
 import { api, isApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
-import { formatCode, formatExpiry, invitationLink, invitationMessage } from '@/lib/invitation';
+import { formatCode, formatExpiry, invitationShare } from '@/lib/invitation';
 
 export const invitationKeys = {
   onboarding: ['family', 'invitation', 'onboarding'] as const,
@@ -33,7 +33,7 @@ export function useInvitation(screen: keyof typeof invitationKeys) {
     onShare: async () => {
       if (code === null) return;
       // 共有のシートを閉じただけのときも、何もしない(送ったかどうかは、確かめようがない)
-      await Share.share({ message: invitationMessage(code, invitationLink(code)) }).catch(() => undefined);
+      await Share.share(invitationShare(code, Platform.OS)).catch(() => undefined);
     },
   };
 }

@@ -12,7 +12,7 @@ npm test
 
 ## 配布(TestFlight)
 
-本番の API の場所(`EXPO_PUBLIC_API_URL`)は `eas.json` の `production` に書いてある。渡し忘れたビルドは、起動してすぐ止まる(`src/lib/api/config.ts`)。
+本番の API の場所(`https://gokugoku-api.skido.dev`)は、コードに直接書いてある(`src/lib/api/config.ts`)。OTA の更新でも同じ住所を使うため、環境変数にはしない。
 
 初回だけ(Apple Developer Program への登録が要る):
 
@@ -29,3 +29,17 @@ npx eas-cli submit --platform ios --latest
 ```
 
 ビルド番号は EAS が上げる(`appVersionSource: remote`)。TestFlight で、家族を内部テスターに加える。
+
+## OTA の更新(EAS Update)
+
+JavaScript と画像だけの変更は、ビルドし直さずに配れる。main に入れてから、main で出す:
+
+```sh
+npx eas-cli update --channel production --environment production --platform ios --message "変更の要約" --non-interactive
+```
+
+- `--environment`: `--non-interactive` のときは必須
+- `--platform ios`: 付けないと Web 用の書き出しも始まり、Web 用の部品がなくて止まる。Android 版を配るようになったら、`--platform android` も出す
+- 届くのは、ランタイムの版(`runtimeVersion` の fingerprint)が同じビルドだけ。ネイティブの部品や `app.json` を変えると版が変わるため、ビルドし直す。出した後の表示の `Runtime version` と、ビルドの版(`npx eas-cli build:list`)が同じか確かめる
+
+受け取り方: アプリは起動のたびに後ろで新しい版を探してダウンロードし、次の起動で切り替える。アプリスイッチャーで完全に終了して開き、10秒ほど待ってから、もう一度完全に終了して開くと、新しい版で動く。

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { enterFamily, recoverJoinedFamily, requireToken } from '@/hooks/use-session';
 import { api, isApiError } from '@/lib/api';
@@ -12,12 +12,13 @@ const INVALID_CODE = 'コードが正しくないか、期限(7日間)が切れ�
 
 function joinErrorMessage(error: unknown): string {
   if (isApiError(error, 'invalid_code')) return INVALID_CODE;
-  if (isApiError(error, 'family_full')) return 'この家族は、すでに6人が参加しています。';
+  if (isApiError(error, 'family_full')) return 'この家族は、すでに上限の6人が参加しています。招待した方に伝えて、誰かに抜けてもらってください。';
   return errorMessage(error);
 }
 
 // 初回③ 招待コードで参加(ui-brief.md 5.2, 5.5)。
-// コードを入れると、参加する前に家族名と招待した人を見せる。参加するとホームに切り替わる
+// コードを入れると、参加する前に家族名と招待した人を見せる。参加するとホームに切り替わる。
+// 招待リンクから開いたときは、コードが入った状態で始める
 export const useJoin = (initialCode = '') => {
   const queryClient = useQueryClient();
   const [code, setCode] = useState(() => normalizeCode(initialCode, INVITATION_CODE_LENGTH));
@@ -30,8 +31,15 @@ export const useJoin = (initialCode = '') => {
       const token = requireToken(queryClient);
       return api.acceptInvitation(token, value).catch((error) => recoverJoinedFamily(token, error));
     },
-    onSuccess: (family) => enterFamily(queryClient, family, 'role' in family ? family.role : 'member'),
+    onSuccess: (family) => enterFamily(queryClient, family),
   });
+
+  // 招待リンクから来たときは、コードを自動で確かめる(design.md 5.3)。使えなければ、コードを入れたまま理由を出す
+  const [linkedCode] = useState(() => (code.length === INVITATION_CODE_LENGTH ? code : null));
+  const { mutate: runPreview } = preview;
+  useEffect(() => {
+    if (linkedCode !== null) runPreview(linkedCode);
+  }, [linkedCode, runPreview]);
 
   const confirming = preview.data !== undefined;
 

@@ -33,7 +33,7 @@
 | `app/` | React Native(Expo SDK 58)のアプリ |
 | `web/` | Next.js。説明ページ、プライバシーポリシー、招待リンクの受け口(静的出力) |
 
-本番は、API を Fly.io、DB を Neon、Web を Cloudflare Pages に置く予定です(設計書 8 章)。
+本番は、API を Fly.io、DB を Neon、Web を Cloudflare Workers の静的配信に置きます(設計書 8 章)。
 
 ## 開発
 ```sh

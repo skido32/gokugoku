@@ -17,10 +17,17 @@ module FamilyScoped
         id: family.id,
         name: family.name,
         time_zone: family.time_zone,
-        members: family.memberships.includes(:user).order(:created_at, :id).map do |membership|
-          { id: membership.id, role: membership.role, user: { id: membership.user_id, name: membership.user.name } }
-        end
+        members: family_members_json(family)
       }
+    end
+
+    # last_used_at は、古いアカウント(端末をなくした人)を見分けるため(F-FAM-6)。1日単位でしか更新しない
+    def family_members_json(family)
+      memberships = family.memberships.includes(:user).order(:created_at, :id).to_a
+      last_used = Session.active.where(user_id: memberships.map(&:user_id)).group(:user_id).maximum(:last_used_at)
+      memberships.map do |membership|
+        { id: membership.id, user: { id: membership.user_id, name: membership.user.name }, last_used_at: last_used[membership.user_id] }
+      end
     end
 
     # 家族を作る・参加する前の確認(F-FAM-1, F-FAM-5)

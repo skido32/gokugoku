@@ -24,5 +24,5 @@ export function useDeviceSettings() {
     saveDeviceSettings(next).catch(() => undefined); // 保存できなくても、この起動の間は効く
   };
 
-  return { settings, update };
+  return { settings, loaded: !query.isPending, update };
 }

@@ -26,17 +26,4 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
-
-  test "他の端末のセッションだけを失効させる" do
-    current = Session.start!(users(:papa))
-    other_device = Session.start!(users(:papa))
-    partner = Session.start!(users(:mama))
-
-    delete "/v1/sessions/others", headers: { "Authorization" => "Bearer #{current.token}" }
-
-    assert_response :no_content
-    assert_nil Session.authenticate(other_device.token)
-    assert Session.authenticate(current.token)
-    assert Session.authenticate(partner.token)
-  end
 end

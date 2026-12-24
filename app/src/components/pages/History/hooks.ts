@@ -11,7 +11,7 @@ import { api, isApiError, type DashboardChild, type Feeding, type FeedingResult 
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/error-message';
 import { duplicateMessage, hasAmount, KIND_LABELS, recorderLabel } from '@/lib/feeding';
-import { dayKey, dayLabel, groupHistory, RETENTION_DAYS, timeLabel } from '@/lib/history';
+import { dayKey, dayLabel, BACKFILL_DAYS, groupHistory, timeLabel } from '@/lib/history';
 import type { FeedingEdit } from '@/lib/home-view';
 import { deviceTimeZone } from '@/lib/time-zone';
 
@@ -53,7 +53,7 @@ async function patchFeedings(queryClient: QueryClient, update: (feeding: Feeding
 
 function saveError(error: unknown): string {
   if (isApiError(error, 'validation_failed') && error.details.fed_at) {
-    return `その時刻には記録できません。未来や、${RETENTION_DAYS}日より前は選べません。`;
+    return `その時刻には記録できません。未来や、1年より前は選べません。`;
   }
   if (isApiError(error, 'not_found')) return 'この記録は、家族の誰かが削除しました。';
   return errorMessage(error);
@@ -102,6 +102,12 @@ export const useHistory = () => {
       return Promise.all(changes.map(({ id, body }) => api.updateFeeding(token, id, body)));
     },
     onError: (failure) => setError(saveError(failure)),
+    onSettled: refresh,
+  });
+
+  const removeOne = useMutation({
+    mutationFn: (feedingId: string) => api.deleteFeeding(requireToken(queryClient), feedingId),
+    onError: (failure) => setError(errorMessage(failure)),
     onSettled: refresh,
   });
 
@@ -174,6 +180,24 @@ export const useHistory = () => {
     remove.mutate(operationId);
   };
 
+  // 「全員」の記録のうち、1人分だけ消す(1人は飲まなかった、など。F-FEED-8)。残りの子の入力は、開いたまま続けられる
+  const onDeleteItem = async (feedingId: string) => {
+    const target = editingFeedings.find((feeding) => feeding.id === feedingId);
+    if (!target) return;
+    const name = childById.get(target.child_id)?.name ?? '';
+    const others = editingFeedings.filter((feeding) => feeding.id !== feedingId).map((feeding) => childById.get(feeding.child_id)?.name).filter(Boolean);
+    const ok = await confirm({
+      title: `${name}の記録を削除しますか？`,
+      message: others.length > 0 ? `${others.join('と')}の記録は残ります。` : undefined,
+      confirmLabel: '削除する',
+      destructive: true,
+    });
+    if (!ok) return;
+    setError(null);
+    await patchFeedings(queryClient, (feeding) => (feeding.id === feedingId ? null : feeding));
+    removeOne.mutate(feedingId);
+  };
+
   // 後追いの記録が届いた。一覧に足し、続けて種類・量・時刻を直せるよう、入力を開く
   const onCreated = async (result: FeedingResult) => {
     setAdding(null);
@@ -243,6 +267,9 @@ export const useHistory = () => {
         : {
             key: String(adding),
             childOptions: sortedChildren.map((child) => ({ id: child.id, name: child.name, color: child.color })),
+            // 最初はだれも選ばない(全員を選んでおくと、外し忘れてほかの子の記録まで増えるため)。
+            // 子どもが1人なら、その子。絞り込んでいれば、その子を選んでおく
+            initialChildIds: selectedChild !== null ? [selectedChild] : sortedChildren.length === 1 ? [sortedChildren[0].id] : [],
             now,
           },
     onCreated,
@@ -251,6 +278,7 @@ export const useHistory = () => {
     onCloseEditor: () => setEditing(null),
     onSaveEditor,
     onDelete,
+    onDeleteItem,
   };
 
   // 子どもごとの、その日の回数。「全員」の記録は、子どもそれぞれに1回と数える。絞り込んでいれば、その子だけ
@@ -287,8 +315,8 @@ export const useHistory = () => {
       items,
       time: {
         fedAt: editingFeedings[0].fed_at,
-        // 保持期間の端は、送る間に過ぎないよう少し内側にする
-        minimumDate: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
+        // 受け付ける範囲の端は、送る間に過ぎないよう少し内側にする
+        minimumDate: new Date(now.getTime() - BACKFILL_DAYS * 24 * 60 * 60_000 + 60 * 60_000),
         maximumDate: now,
       },
     };

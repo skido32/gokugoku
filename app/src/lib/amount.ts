@@ -33,8 +33,9 @@ export function frequentChoices(suggestion: AmountSuggestion | undefined): numbe
   return choices.slice(0, FREQUENT_LIMIT).sort((a, b) => a - b);
 }
 
-// 最初の値: その子の、同じ種類の前回の量。量を持たない母乳は null
-export function initialAmount(kind: FeedingKind, suggestions: Partial<Record<FeedingKind, AmountSuggestion>>): number | null {
+// その子の、同じ種類の前回の量。「よく使う量」の中で「前回」と印を付ける(最初の値には入れない。design.md 4.12)。
+// 量を持たない母乳は null
+export function lastAmount(kind: FeedingKind, suggestions: Partial<Record<FeedingKind, AmountSuggestion>>): number | null {
   if (kind === 'breast') return null;
   return suggestions[kind]?.last_ml ?? null;
 }

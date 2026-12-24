@@ -1,11 +1,9 @@
 // API の応答の型(design.md 3.3)
 export type User = { id: string; name: string | null };
 
-export type Role = 'owner' | 'member';
-
 export type Me = {
   user: User;
-  family: { id: string; name: string; role: Role } | null;
+  family: { id: string; name: string } | null;
 };
 
 export type Account = { token: string; user: User };
@@ -14,13 +12,14 @@ export type Family = {
   id: string;
   name: string;
   time_zone: string;
-  members: { id: string; role: Role; user: { id: string; name: string | null } }[];
+  // last_used_at: その人の端末が最後に使った時刻。1日単位でしか更新しないため、最大1日古い(F-FAM-6)
+  members: { id: string; user: { id: string; name: string | null }; last_used_at: string | null }[];
 };
 
 export type NewFamily = {
   name: string;
   time_zone: string;
-  children: { name: string }[];
+  children: { name: string; default_feeding_kind?: FeedingKind }[]; // 種類を省くと、ミルク
 };
 
 export type Invitation = { code: string; expires_at: string };
@@ -51,14 +50,13 @@ export type AmountSuggestion = { last_ml: number | null; frequent_ml: number[] }
 export type Child = {
   id: string;
   name: string;
-  birthday: string | null;
   color: 'blue' | 'pink' | 'green' | 'orange' | 'purple' | 'yellow';
   position: number; // 0 から。家族の中で重ならない
   default_feeding_kind: FeedingKind; // いつもの種類(F-CHILD-5)
 };
 
 // 子どもの登録・更新で送る項目。並び順を変えると、移動先の子と入れ替わる(F-CHILD-4)
-export type ChildChanges = Partial<Pick<Child, 'name' | 'color' | 'default_feeding_kind' | 'position' | 'birthday'>>;
+export type ChildChanges = Partial<Pick<Child, 'name' | 'color' | 'default_feeding_kind' | 'position'>>;
 
 export type DashboardChild = Child & {
   last_feeding: Feeding | null;

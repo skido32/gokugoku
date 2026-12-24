@@ -9,7 +9,7 @@ import { useHistory } from './hooks';
 import { HistoryPresenter } from './presenter';
 
 export const History: FC = () => {
-  const { status, onRetry, editor, onCloseEditor, onSaveEditor, onDelete, add, onCreated, onCloseAdd, ...props } = useHistory();
+  const { status, onRetry, editor, onCloseEditor, onSaveEditor, onDelete, onDeleteItem, add, onCreated, onCloseAdd, ...props } = useHistory();
 
   if (status === 'loading') return <LoadingScreen title="履歴" />;
   if (status === 'error') return <LoadError onRetry={onRetry} />;
@@ -25,10 +25,11 @@ export const History: FC = () => {
           time={editor.time}
           onSave={onSaveEditor}
           onDelete={onDelete}
+          onDeleteItem={onDeleteItem}
           onClose={onCloseEditor}
         />
       ) : null}
-      {add ? <AddFeeding key={add.key} childOptions={add.childOptions} now={add.now} onCreated={onCreated} onClose={onCloseAdd} /> : null}
+      {add ? <AddFeeding key={add.key} childOptions={add.childOptions} initialChildIds={add.initialChildIds} now={add.now} onCreated={onCreated} onClose={onCloseAdd} /> : null}
     </>
   );
 };

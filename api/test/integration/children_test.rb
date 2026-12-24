@@ -6,15 +6,15 @@ class ChildrenTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_equal %w[あお もも], response.parsed_body["children"].map { it["name"] }
-    assert_equal %w[id name birthday color position default_feeding_kind].sort, response.parsed_body["children"].first.keys.sort
+    assert_equal %w[id name color position default_feeding_kind].sort, response.parsed_body["children"].first.keys.sort
   end
 
   test "子どもを登録すると、空いている色と位置が割り当てられ、いつもの種類はミルク" do
-    post "/v1/children", params: { child: { name: "みどり", birthday: "2026-10-01" } }, headers: auth_headers, as: :json
+    post "/v1/children", params: { child: { name: "みどり" } }, headers: auth_headers, as: :json
 
     assert_response :created
     body = response.parsed_body
-    assert_equal [ "green", 2, "formula", "2026-10-01" ], body.values_at("color", "position", "default_feeding_kind", "birthday")
+    assert_equal [ "green", 2, "formula" ], body.values_at("color", "position", "default_feeding_kind")
   end
 
   test "登録時に、いつもの種類を選べる" do

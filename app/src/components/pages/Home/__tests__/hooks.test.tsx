@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { sharingLabel, useHome } from '@/components/pages/Home/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
 import { sessionKeys } from '@/hooks/use-session';
-import { saveDeviceSettings } from '@/lib/device-settings';
+import { DEFAULT_DEVICE_SETTINGS, saveDeviceSettings } from '@/lib/device-settings';
 import { AO, MOMO, child, dashboard, feeding, feedingResult } from '@/test/fixtures';
 import { createWrapper, fetchMock, serve } from '@/test/helpers';
 
@@ -16,8 +16,8 @@ jest.mock('@/lib/retry', () => {
   return { ...actual, withRetry: (fn: () => Promise<unknown>) => actual.withRetry(fn, [0, 0, 0]) };
 });
 
-const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
-const member = (id: string, name: string | null) => ({ id, role: 'member', user: { id, name } });
+const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
+const member = (id: string, name: string | null) => ({ id, user: { id, name }, last_used_at: null });
 const FAMILY = { id: 'f1', name: '山田家', time_zone: 'Asia/Tokyo', members: [member('u1', 'ママ'), member('u2', 'パパ')] };
 
 async function renderHome(board = dashboard(), routes: Parameters<typeof serve>[0] = {}) {
@@ -35,7 +35,8 @@ const ready = (value: ReturnType<typeof useHome>) => value as Ready;
 
 describe('useHome', () => {
   it('家族名と、子どもごとの前回からの経過時間を出す。記録がなければ「記録なし」', async () => {
-    const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000).toISOString();
+    // 2時間10分30秒前。テストの実行にかかる数ミリ秒で、分の境目をまたがないように
+    const lastFed = new Date(Date.now() - (2 * 60 + 10) * 60_000 - 30_000).toISOString();
     const board = dashboard({
       server_time: new Date().toISOString(),
       recent_feedings: [feeding({ id: 'f0', child_id: AO.id, fed_at: lastFed, amount_ml: 120 })],
@@ -161,7 +162,7 @@ describe('useHome', () => {
     const created = () => feeding({ id: 'f1', child_id: AO.id, fed_at: new Date().toISOString(), operation_id: 'op1' });
 
     it('オンなら、記録が届いたら量の入力を開く。帯は残し、取り消せる', async () => {
-      await saveDeviceSettings({ autoOpenEditor: true });
+      await saveDeviceSettings({ ...DEFAULT_DEVICE_SETTINGS, autoOpenEditor: true });
       const { result } = await renderHome(dashboard(), { 'POST /v1/feedings': [[201, feedingResult('op1', [created()])]] });
 
       await act(async () => ready(result.current).onFeed(AO.id));
@@ -180,7 +181,7 @@ describe('useHome', () => {
     });
 
     it('重複の知らせがあれば、読めるよう開かない', async () => {
-      await saveDeviceSettings({ autoOpenEditor: true });
+      await saveDeviceSettings({ ...DEFAULT_DEVICE_SETTINGS, autoOpenEditor: true });
       const warning = { code: 'possibly_duplicate' as const, child_id: AO.id, by: { name: 'パパ' }, seconds_ago: 30 };
       const { result } = await renderHome(dashboard(), {
         'POST /v1/feedings': [[201, feedingResult('op1', [created()], [warning])]],

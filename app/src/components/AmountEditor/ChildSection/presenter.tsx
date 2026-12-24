@@ -1,9 +1,10 @@
 import type { FC } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { KindSegment } from '@/components/KindSegment';
+import { sizes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { frequentChoices } from '@/lib/amount';
+import { frequentChoices, lastAmount } from '@/lib/amount';
 import type { FeedingKind } from '@/lib/api';
 
 import type { Draft, EditorItem } from '../hooks';
@@ -20,6 +21,7 @@ export type ChildSectionProps = {
   onStopRepeat: () => void;
   onChangeText: (feedingId: string, text: string) => void;
   onChoose: (feedingId: string, amount: number) => void;
+  onDeleteItem?: (feedingId: string) => void; // 2人以上の記録で、この子の分だけ消す(F-FEED-8)
 };
 
 export const ChildSectionPresenter: FC<ChildSectionProps> = ({
@@ -32,6 +34,7 @@ export const ChildSectionPresenter: FC<ChildSectionProps> = ({
   onStopRepeat,
   onChangeText,
   onChoose,
+  onDeleteItem,
 }) => {
   const { colors, childColors } = useTheme();
   const id = item.feedingId;
@@ -64,11 +67,17 @@ export const ChildSectionPresenter: FC<ChildSectionProps> = ({
           <Text style={[styles.label, { color: colors.textMuted }]}>よく使う量</Text>
           <AmountChoices
             choices={frequentChoices(item.suggestions[draft.kind])}
+            last={lastAmount(draft.kind, item.suggestions)}
             selected={draft.amount}
             onChoose={(amount) => onChoose(id, amount)}
           />
         </>
       )}
+      {onDeleteItem ? (
+        <Pressable accessibilityRole="button" onPress={() => onDeleteItem(id)} hitSlop={8} style={({ pressed }) => [styles.deleteItem, pressed && { opacity: 0.6 }]}>
+          <Text style={[styles.deleteItemLabel, { color: colors.accent }]}>{item.childName}の記録だけ消す</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 };
@@ -79,5 +88,7 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7 },
   name: { fontSize: 18, fontWeight: '700' },
   hint: { fontSize: 13 },
+  deleteItem: { alignSelf: 'flex-start', minHeight: sizes.minTouch, justifyContent: 'center' },
+  deleteItemLabel: { fontSize: 14, fontWeight: '700' },
   label: { fontSize: 14, fontWeight: '700', marginTop: 4 },
 });

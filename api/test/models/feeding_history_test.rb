@@ -35,14 +35,16 @@ class FeedingHistoryTest < ActiveSupport::TestCase
     assert history.page(limit: 4).cursor
   end
 
-  test "取り消した記録と、保持期間を過ぎた記録は返さない" do
+  test "取り消した記録は返さず、古い記録は返す" do
     @events.first.update!(deleted_at: Time.current)
-    FeedingEvent.new(
-      family: families(:ours), child: children(:elder), recorded_by: users(:papa), fed_at: 91.days.ago,
+    old = FeedingEvent.new(
+      family: families(:ours), child: children(:elder), recorded_by: users(:papa), fed_at: 2.years.ago,
       kind: :formula, operation_id: SecureRandom.uuid, client_request_id: "old"
-    ).save!(validate: false)
+    ).tap { it.save!(validate: false) }
 
-    assert_equal 4, history.page(limit: 100).events.size
+    events = history.page(limit: 100).events
+    assert_equal 5, events.size
+    assert_equal old.id, events.last.id
   end
 
   test "不正なカーソルは、InvalidCursor" do

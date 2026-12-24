@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 
 import { useSettings } from '@/components/pages/Settings/hooks';
 import { dashboardKeys } from '@/hooks/use-dashboard';
@@ -13,25 +14,19 @@ import { loadDeviceSettings } from '@/lib/device-settings';
 import { createWrapper, fetchMock, secureStore, serve, TOKEN_KEY } from '@/test/helpers';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(() => Promise.resolve()) }));
 
-const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const ME: Me = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
 const FAMILY = {
   id: 'f1',
   name: '山田家',
   time_zone: 'Asia/Tokyo',
   members: [
-    { id: 'm1', role: 'owner', user: { id: 'u1', name: 'ママ' } },
-    { id: 'm2', role: 'member', user: { id: 'u2', name: null } },
+    { id: 'm1', user: { id: 'u1', name: 'ママ' }, last_used_at: '2026-12-21T00:00:00Z' },
+    { id: 'm2', user: { id: 'u2', name: null }, last_used_at: '2026-12-09T00:00:00Z' },
   ],
 };
-const asChild = ({ id, name, color, position, default_feeding_kind, birthday }: typeof AO) => ({
-  id,
-  name,
-  color,
-  position,
-  default_feeding_kind,
-  birthday,
-});
+const asChild = ({ id, name, color, position, default_feeding_kind }: typeof AO) => ({ id, name, color, position, default_feeding_kind });
 
 async function renderSettings({ me = ME, family = FAMILY, remove = [[204]] as Parameters<typeof serve>[0][string] } = {}) {
   serve({
@@ -41,7 +36,6 @@ async function renderSettings({ me = ME, family = FAMILY, remove = [[204]] as Pa
     'GET /v1/children': [[200, { children: [asChild(MOMO), asChild(AO)] }]],
     'DELETE /v1/family/memberships/m1': remove,
     'DELETE /v1/family/memberships/m2': remove,
-    'DELETE /v1/sessions/others': [[204]],
     'DELETE /v1/me': [[204]],
   });
   const { queryClient, wrapper } = createWrapper();
@@ -66,21 +60,22 @@ describe('useSettings', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/settings/child/[id]', params: { id: 'c-ao' } });
   });
 
-  it('オーナーは、自分以外のメンバーを外せる', async () => {
+  it('家族の名前を出し、変える画面に進める', async () => {
     const { result } = await renderSettings();
 
-    expect(result.current.members).toEqual([
-      { id: 'm1', name: 'ママ', owner: true, me: true, canRemove: false },
-      { id: 'm2', name: '名前なし', owner: false, me: false, canRemove: true },
-    ]);
+    expect(result.current.familyName).toBe('山田家');
+    result.current.onEditFamilyName();
+    expect(router.push).toHaveBeenCalledWith('/settings/family-name');
   });
 
-  it('メンバーは、他の人を外せない', async () => {
-    const { result } = await renderSettings({
-      me: { ...ME, user: { id: 'u2', name: null }, family: { ...ME.family!, role: 'member' } },
-    });
+  it('誰でも、自分以外のメンバーを外せる。自分以外には、最後に使った日を出す', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T09:00:00Z'));
+    const { result } = await renderSettings({ me: { ...ME, user: { id: 'u2', name: null } } });
 
-    expect(result.current.members.map((member) => member.canRemove)).toEqual([false, false]);
+    expect(result.current.members).toEqual([
+      { id: 'm1', name: 'ママ', me: false, lastUsed: '最近使っています' },
+      { id: 'm2', name: '名前なし', me: true, lastUsed: null },
+    ]);
   });
 
   it('確認してから外し、メンバーを取り直す', async () => {
@@ -153,18 +148,18 @@ describe('useSettings', () => {
     await act(() => result.current.onChangeAutoOpenEditor(true));
 
     await waitFor(() => expect(result.current.autoOpenEditor).toBe(true));
-    expect(queryClient.getQueryData(deviceSettingsKeys.all)).toEqual({ autoOpenEditor: true });
-    await waitFor(async () => expect(await loadDeviceSettings()).toEqual({ autoOpenEditor: true }));
+    expect(queryClient.getQueryData(deviceSettingsKeys.all)).toEqual({ autoOpenEditor: true, nightScheme: true });
+    await waitFor(async () => expect(await loadDeviceSettings()).toEqual({ autoOpenEditor: true, nightScheme: true }));
   });
 
-  it('確認してから、ほかの端末をログアウトし、終わったことを伝える', async () => {
-    answerConfirm('confirm');
+  it('「夜は暗い配色にする」は、既定でオン。オフにすると端末に保存する', async () => {
     const { result } = await renderSettings();
+    await waitFor(() => expect(result.current.nightScheme).toBe(true));
 
-    await act(() => result.current.onSignOutOthers());
+    await act(() => result.current.onChangeNightScheme(false));
 
-    await waitFor(() => expect(result.current.notice).toMatch(/ログアウトしました/));
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/sessions\/others$/), expect.objectContaining({ method: 'DELETE' }));
+    await waitFor(() => expect(result.current.nightScheme).toBe(false));
+    await waitFor(async () => expect((await loadDeviceSettings()).nightScheme).toBe(false));
   });
 
   it('アカウントを削除すると、トークンを捨てて初回ガイドに戻る', async () => {
@@ -185,5 +180,17 @@ describe('useSettings', () => {
     await act(() => result.current.onDeleteAccount());
 
     expect(alert).toHaveBeenCalledWith('アカウントを削除しますか？', expect.stringContaining('子どもと記録もすべて消えます'), expect.anything(), expect.anything());
+  });
+
+  it('サポート・プライバシーポリシー・利用規約を、アプリの中のブラウザで開く', async () => {
+    const { result } = await renderSettings();
+
+    await act(() => result.current.onOpenSupport());
+    await act(() => result.current.onOpenPrivacy());
+    await act(() => result.current.onOpenTerms());
+
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(1, 'https://gokugoku.skido.dev/support');
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(2, 'https://gokugoku.skido.dev/privacy');
+    expect(WebBrowser.openBrowserAsync).toHaveBeenNthCalledWith(3, 'https://gokugoku.skido.dev/terms');
   });
 });

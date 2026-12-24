@@ -5,7 +5,7 @@ import { useInvitePartner } from '@/components/pages/InvitePartner/hooks';
 import { sessionKeys } from '@/hooks/use-session';
 import { createWrapper, fetchMock, requestWith, serve } from '@/test/helpers';
 
-const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家', role: 'owner' } };
+const ME = { user: { id: 'u1', name: 'ママ' }, family: { id: 'f1', name: '山田家' } };
 const INVITATION = { code: 'ABCDEFGH', expires_at: '2026-12-07T00:00:00Z' };
 
 async function renderInvitePartner(issue: Parameters<typeof serve>[0][string] = [[201, INVITATION]]) {
@@ -30,14 +30,17 @@ describe('useInvitePartner', () => {
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/v1/family/invitations'))).toHaveLength(1);
   });
 
-  it('共有のシートで、コードを含む文面を送る', async () => {
+  it('共有のシートで、招待リンクとコードを送る', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { result } = await renderInvitePartner();
     await waitFor(() => expect(result.current.code).not.toBeNull());
 
     await act(() => result.current.onShare());
 
-    expect(share).toHaveBeenCalledWith({ message: expect.stringContaining('招待コード: ABCD-EFGH') });
+    // テストは iOS として動く。リンクは url で渡す
+    const { message, url } = share.mock.calls[0][0] as { message: string; url?: string };
+    expect(url).toBe('https://gokugoku.skido.dev/invite/ABCDEFGH');
+    expect(message).toContain('ABCD-EFGH');
   });
 
   it('発行できなければ、もう一度試せる', async () => {

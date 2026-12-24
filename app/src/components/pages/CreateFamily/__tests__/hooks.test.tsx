@@ -54,10 +54,17 @@ describe('useCreateFamily', () => {
     expect(result.current.canRemoveChild).toBe(false);
   });
 
-  it('家族名と全員の名前がそろうまで、作れない。長すぎると知らせる', async () => {
+  it('家族名と、1人以上の名前がそろうまで、作れない。長すぎると知らせる', async () => {
     const { result } = await renderCreateFamily();
 
-    await fillIn(result);
+    await act(() => result.current.onChangeFamilyName('山田家'));
+    expect(result.current.canSubmit).toBe(false);
+    await act(() => result.current.onChangeChildName(result.current.childFields[1].key, 'もも'));
+    expect(result.current.canSubmit).toBe(true);
+
+    await act(() => result.current.onChangeChildName(result.current.childFields[0].key, 'あ'.repeat(21)));
+    expect(result.current.canSubmit).toBe(false);
+    await act(() => result.current.onChangeChildName(result.current.childFields[0].key, 'あお'));
     expect(result.current.canSubmit).toBe(true);
 
     await act(() => result.current.onChangeFamilyName('あ'.repeat(31)));
@@ -75,10 +82,37 @@ describe('useCreateFamily', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/invite-partner'));
     expect(requestOf(0)).toMatchObject({
       method: 'POST',
-      body: { family: { name: '山田家', time_zone: 'Asia/Tokyo', children: [{ name: 'あお' }, { name: 'もも' }] } },
+      body: { family: { name: '山田家', time_zone: 'Asia/Tokyo', children: [{ name: 'あお', default_feeding_kind: 'formula' }, { name: 'もも', default_feeding_kind: 'formula' }] } },
     });
-    expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1', role: 'owner' } });
+    expect(queryClient.getQueryData(sessionKeys.me)).toMatchObject({ family: { id: 'f1' } });
     expect(queryClient.getQueryData(sessionKeys.inviting)).toBe(true);
+  });
+
+  it('子どもごとに、いつもの種類を選んで作れる。最初はミルク', async () => {
+    respond(201, FAMILY);
+    const { result } = await renderCreateFamily();
+    expect(result.current.childFields.map((child) => child.kind)).toEqual(['formula', 'formula']);
+
+    await fillIn(result);
+    await act(() => result.current.onChangeChildKind(result.current.childFields[1].key, 'breast'));
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/invite-partner'));
+    expect(requestOf(0).body).toMatchObject({
+      family: { children: [{ name: 'あお', default_feeding_kind: 'formula' }, { name: 'もも', default_feeding_kind: 'breast' }] },
+    });
+  });
+
+  it('子どもが1人なら、空の欄を消さなくても、1人だけで作れる', async () => {
+    respond(201, FAMILY);
+    const { result } = await renderCreateFamily();
+
+    await act(() => result.current.onChangeFamilyName('山田家'));
+    await act(() => result.current.onChangeChildName(result.current.childFields[0].key, 'あお'));
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/invite-partner'));
+    expect(requestOf(0).body).toMatchObject({ family: { children: [{ name: 'あお' }] } });
   });
 
   it('送り直して「すでに家族に入っている」なら、作れていたとみなして進む', async () => {

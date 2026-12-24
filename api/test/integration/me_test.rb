@@ -7,7 +7,7 @@ class MeTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal users(:papa).id, response.parsed_body.dig("user", "id")
     assert_equal families(:ours).id, response.parsed_body.dig("family", "id")
-    assert_equal memberships(:papa).role, response.parsed_body.dig("family", "role")
+    assert_equal families(:ours).name, response.parsed_body.dig("family", "name")
   end
 
   test "呼び名を設定する" do
@@ -46,13 +46,6 @@ class MeTest < ActionDispatch::IntegrationTest
     assert Family.exists?(families(:ours).id)
     get("/v1/me", headers:)
     assert_response :unauthorized
-  end
-
-  test "オーナーが削除すると、残ったメンバーがオーナーを引き継ぐ" do
-    delete "/v1/me", headers: auth_headers(users(:papa))
-
-    assert_response :no_content
-    assert memberships(:mama).reload.owner?
   end
 
   test "家族の最後の1人が削除すると、家族と子ども・記録・招待をすべて消す" do

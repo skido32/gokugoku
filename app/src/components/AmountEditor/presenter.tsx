@@ -10,6 +10,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { ChildSection, type ChildSectionProps } from './ChildSection';
 import type { EditorItem } from './hooks';
 
+const TIME_HINT = '未来の時刻と、1年より前は選べません';
+
 type Props = Omit<ChildSectionProps, 'item' | 'draft' | 'showName'> & {
   title: string;
   items: EditorItem[];
@@ -20,7 +22,7 @@ type Props = Omit<ChildSectionProps, 'item' | 'draft' | 'showName'> & {
   onClose: () => void;
 };
 
-export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, onSave, onDelete, onClose, ...handlers }) => {
+export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, onSave, onDelete, onClose, onDeleteItem, ...handlers }) => {
   const { colors } = useTheme();
 
   return (
@@ -35,21 +37,28 @@ export const AmountEditorPresenter: FC<Props> = ({ title, items, drafts, time, o
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {items.map((item) => (
+            <ChildSection key={item.feedingId} item={item} draft={drafts[item.feedingId]} showName={items.length > 1}
+              onDeleteItem={items.length > 1 ? onDeleteItem : undefined} // 1人の記録なら、下の「削除する」と同じため出さない
+              {...handlers}
+            />
+          ))}
+          {/* 時刻は種類・量の下(直すことが多いのは量と種類のため。design.md 5.3) */}
           {time ? (
             <DateTimeField
               label="時刻"
               value={time.value}
               minimumDate={time.minimumDate}
               maximumDate={time.maximumDate}
+              hint={TIME_HINT}
               onChange={time.onChange}
             />
           ) : null}
-          {items.map((item) => (
-            <ChildSection key={item.feedingId} item={item} draft={drafts[item.feedingId]} showName={items.length > 1} {...handlers} />
-          ))}
           {onDelete ? (
             <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.6 }]}>
-              <Text style={[styles.deleteLabel, { color: colors.accent }]}>この記録を削除する</Text>
+              <Text style={[styles.deleteLabel, { color: colors.accent }]}>
+                {items.length > 1 ? `この記録を削除する(${items.length === 2 ? 'ふたり' : `${items.length}人`}分)` : 'この記録を削除する'}
+              </Text>
             </Pressable>
           ) : null}
         </ScrollView>
