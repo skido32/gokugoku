@@ -30,15 +30,16 @@ describe('useInvitePartner', () => {
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/v1/family/invitations'))).toHaveLength(1);
   });
 
-  it('共有のシートで、招待リンクとコードを含む文面を送る', async () => {
+  it('共有のシートで、招待リンクとコードを送る', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { result } = await renderInvitePartner();
     await waitFor(() => expect(result.current.code).not.toBeNull());
 
     await act(() => result.current.onShare());
 
-    const { message } = share.mock.calls[0][0] as { message: string };
-    expect(message).toContain('https://gokugoku.skido.dev/invite/ABCDEFGH');
+    // テストは iOS として動く。リンクは url で渡す
+    const { message, url } = share.mock.calls[0][0] as { message: string; url?: string };
+    expect(url).toBe('https://gokugoku.skido.dev/invite/ABCDEFGH');
     expect(message).toContain('ABCD-EFGH');
   });
 

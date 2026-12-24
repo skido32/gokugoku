@@ -13,15 +13,21 @@ export function invitationLink(code: string): string {
   return `${SITE_URL}/invite/${code}`;
 }
 
-// リンクを先に置く(押せば進めるため)。リンクを開けないときのために、コードも添える
-export function invitationMessage(code: string): string {
-  return [
+export type InvitationShare = { message: string; url?: string };
+
+// 共有のシートに渡す中身(design.md 5.3)。リンクを開けないときのためのコードを先に書き、リンクは最後に置く。
+// iOS はリンクを url で渡す(共有のシートが Web の共有用の情報を読み、ページの画像とタイトルを出すため)。
+// Android は url を使わないため、文面の最後に入れる
+export function invitationShare(code: string, os: string): InvitationShare {
+  const message = [
     'ゴクゴクで、いっしょに授乳を記録しましょう。',
-    '下のリンクを開くと、参加の画面に進みます。',
-    invitationLink(code),
     '',
     `アプリの「招待コードで参加」から入れる場合のコード: ${formatCode(code)}(7日間有効)`,
+    '',
+    '下のリンクを開くと、参加の画面に進みます。',
   ].join('\n');
+  const link = invitationLink(code);
+  return os === 'ios' ? { message, url: link } : { message: `${message}\n${link}` };
 }
 
 // 有効期限を「12月7日」のように出す(端末の時刻で)
