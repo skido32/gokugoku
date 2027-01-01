@@ -1,7 +1,6 @@
 import Constants from 'expo-constants';
 
-// 本番の API(design.md 5.3)。秘密ではなく、ビルドごとに変えないため、コードに持つ。
-// ビルドの環境変数にすると、OTA の更新(eas update)では入らずに配られてしまう
+// 本番の API(design.md 5.3)。秘密ではなく、ビルドごとに変えないため、コードに持つ
 export const PRODUCTION_API_URL = 'https://gokugoku-api.skido.dev';
 
 const DEV_API_PORT = 3001; // docker-compose.yml の API

@@ -59,3 +59,6 @@ Swift で足す計画(MVP の後):
 - 「アプリを開かずに記録する」機能だけを Swift で書く。順番は、コントロールセンター / ロック画面のボタン → ウィジェット →(必要なら)Apple Watch。
 - Swift 側は、トークンを Keychain から読み、`POST /v1/feedings` を直接呼ぶ。記録は冪等なので、アプリとウィジェットのどちらから送っても重複しない。
 - そのため、トークンはロック中でも読める設定(`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`)で保存しておく。
+
+## 追記(2027-01-01)
+表の「不具合の修正」で挙げた、JS の修正を審査なしで配る仕組み(EAS Update)は、使わないことにした。TestFlight の外部テストの審査で Guideline 2.5.2 として断られたため(`docs/design.md` 5.3「配布」)。React Native を選んだ決め手(TypeScript で API からアプリまで作れること)は変わらないため、この判断は見直さない。
